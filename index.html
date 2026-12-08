@@ -271,6 +271,60 @@ header p{margin:10px 0 0;color:var(--dim);max-width:64ch}
 .links a b{display:block;color:var(--ink);font-weight:600}
 .links a span{display:block;margin-top:4px;font-size:13px;line-height:1.35;color:var(--dim)}
 </style>
+<style>
+.rvg{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.rvg{grid-template-columns:minmax(0,1fr)}}
+.rvTabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.rvTab{min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px}
+.rvTab[aria-selected=true]{border-color:var(--gold);background:#1a1609;color:var(--gold)}
+#rvWrap{position:relative;height:min(62vh,600px);min-height:380px;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line);touch-action:pan-y}
+#rv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#rvLabels{position:absolute;inset:0;pointer-events:none}
+.rvl{position:absolute;transform:translate(-50%,-140%);padding:3px 8px;border-radius:8px;background:rgba(5,7,13,.72);border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:600;white-space:nowrap;color:#dfe6f2}
+.rvl.gold{color:var(--gold);border-color:rgba(255,181,71,.5)}.rvl.sun{color:#ffd36b}.rvl.white{color:#fff}
+.rvl.part{pointer-events:auto;cursor:pointer;border-color:rgba(255,181,71,.55)}
+.rvl.part:hover,.rvl.part:focus{background:var(--gold);color:#140e02;outline:none}
+#rvClock{position:absolute;left:12px;bottom:12px;padding:6px 10px;border-radius:8px;background:rgba(5,7,13,.72);font-size:13px;color:var(--ice)}
+.rvBtns{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
+#rvInfo{position:absolute;right:12px;top:12px;width:min(300px,calc(100% - 24px));background:rgba(8,11,19,.94);border:1px solid var(--gold);border-radius:12px;padding:14px 16px}
+#rvInfo h3{font-size:18px;margin:0 0 6px}#rvInfo p{margin:0;font-size:14px;color:#cfd7e6}
+#rvInfo .x{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0;background:none;color:var(--dim);font-size:18px}
+@media(max-width:600px){#rvClock{bottom:auto;top:12px}}
+.rvSide h3{font-size:22px;margin-bottom:8px}.rvSide p{color:#cfd7e6;margin:0 0 16px}
+.rvSide .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+</style>
+<section class="band" id="where"><div class="wrap">
+  <h2 style="font-size:clamp(26px,3vw,36px)">Where is Roman, and how does it work?</h2>
+  <p class="sub">Follow Roman to its home 1.5 million km from Earth, take the observatory apart, and trace a beam of starlight to its camera.</p>
+  <div class="rvTabs" role="tablist">
+    <button class="rvTab" data-v="where" role="tab">Where it is</button>
+    <button class="rvTab" data-v="build" role="tab">How it's built</button>
+    <button class="rvTab" data-v="light" role="tab">How light travels</button>
+  </div>
+  <div class="rvg">
+    <div id="rvWrap">
+      <canvas id="rv" aria-label="3D view of Roman's orbit and the observatory"></canvas>
+      <div id="rvLabels"></div>
+      <div id="rvClock"></div>
+      <div class="rvBtns"><button class="btn" id="rvPlay">Replay the journey</button><button class="btn" id="rvDeploy" hidden>Replay deployment</button></div>
+      <div id="rvInfo" hidden><button class="x" id="rvInfoX" aria-label="Close">✕</button><h3 id="rvInfoT"></h3><p id="rvInfoP"></p></div>
+    </div>
+    <div class="rvSide">
+      <h3 id="rvT"></h3>
+      <p id="rvP"></p>
+      <div class="facts">
+        <div class="fact"><b>Aug. 30, 2026</b><span>launch on a Falcon Heavy</span></div>
+        <div class="fact"><b>~3 months</b><span>journey to L2</span></div>
+        <div class="fact"><b>1.5 million km</b><span>from Earth, away from the Sun</span></div>
+        <div class="fact"><b>1.4 TB</b><span>of data sent home each day</span></div>
+        <div class="fact"><b>2.4 m</b><span>primary mirror, 186 kg</span></div>
+        <div class="fact"><b>5 years</b><span>planned mission, 10-year goal</span></div>
+      </div>
+      <p class="note">Drag to turn the view. ⌘/Ctrl + scroll or pinch to zoom. Facts from NASA's Roman mission pages; model proportions are approximate where NASA hasn't published exact sizes. For NASA's own detailed model, see the <a href="https://roman.gsfc.nasa.gov/interactive">interactive Roman observatory</a> and the <a href="https://svs.gsfc.nasa.gov/5673">launch and orbit visualization</a>.</p>
+    </div>
+  </div>
+</div></section>
+
 <section class="band" style="background:#080b14"><div class="wrap about">
   <div>
     <h2>About the telescope</h2>
@@ -988,5 +1042,6 @@ resize();
 show(fromHash(), true);
 }
 </script>
+<script src="roman3d.js"></script>
 </body>
 </html>
