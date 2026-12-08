@@ -70,6 +70,13 @@ header p{margin:10px 0 0;color:var(--dim);max-width:64ch}
 <style>
 .dome{position:relative;height:min(68vh,720px);min-height:420px;background:#000;overflow:hidden;touch-action:pan-y}
 .dome canvas{touch-action:pan-y}
+.key{position:absolute;left:max(2vw,12px);top:12px;display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-radius:10px;background:rgba(8,11,19,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#dfe6f2}
+.key[hidden]{display:none}
+.key b{font-size:12px;font-weight:600;color:var(--dim);margin-bottom:2px}
+.key span{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.key i{width:10px;height:10px;border-radius:50%;flex:none}
+.key i.ring{width:12px;height:12px;background:none;border:2px solid var(--gold)}
+@media(max-width:600px){.key{top:auto;bottom:12px;flex-direction:row;flex-wrap:wrap;gap:4px 12px;right:12px}.key b{width:100%}}
 .toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:10px;background:rgba(5,7,13,.88);border:1px solid var(--line);font-size:15px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
 .toast.on{opacity:1}
 .dome canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
@@ -111,12 +118,13 @@ header p{margin:10px 0 0;color:var(--dim);max-width:64ch}
   <div class="info" id="info" role="dialog" aria-label="About this area"><button class="x" id="infoX" aria-label="Close">✕</button><div id="infoB"></div></div>
   <div class="cap" id="cap" aria-live="polite"></div>
   <div class="toast" id="toast"></div>
+  <div class="key" id="key" aria-live="polite" hidden></div>
 </section>
   <div class="bar">
     <button class="btn" id="prev" aria-label="Previous stop">◀</button>
     <button class="btn pri" id="play">▶ Play tour</button>
     <button class="btn" id="next" aria-label="Next stop">▶</button>
-    <button class="btn" id="det" aria-pressed="false">Detections</button>
+    <button class="btn" id="det" aria-pressed="false">Star types</button>
     <button class="btn" id="flat" aria-pressed="false">Flat original</button>
     <button class="btn" id="snap">Snapshot for social</button>
     <span class="hint" id="hint">Drag to tilt · ⌘/Ctrl + scroll or pinch to zoom · double-click to fly there · tap a name for more</span>
@@ -455,8 +463,8 @@ const starMat = new THREE.ShaderMaterial({
 });
 const ringMat = new THREE.ShaderMaterial({
   uniforms:{scale:{value:300}},
-  vertexShader:`attribute float size;uniform float scale;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(size*scale/-mv.z,8.,160.);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(.78,.86,r)*(1.-smoothstep(.9,.98,r));gl_FragColor=vec4(1.,.71,.28,a);}`,
+  vertexShader:`attribute float size;uniform float scale;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(size*1.6*scale/-mv.z,16.,200.);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(.68,.76,r)*(1.-smoothstep(.9,.97,r));gl_FragColor=vec4(1.,.71,.28,a);}`,
   transparent:true, depthWrite:false
 });
 let stars = null, rings = null;
@@ -549,7 +557,7 @@ async function show(i, keepHash){
   if (stars) scene.remove(stars);
   if (rings) scene.remove(rings);
   stars = new THREE.Points(d.geo, starMat); stars.visible = !flatOn; scene.add(stars);
-  rings = d.rg ? new THREE.Points(d.rg, ringMat) : null;
+  rings = d.rg ? new THREE.Points(d.rg, ringMat) : null; setTimeout(renderKey);
   if (rings){ rings.visible = detOn && !flatOn; scene.add(rings); }
   $('load').style.opacity = 0; closeInfo();
   st.x = 0; st.y = 0; st.d = fitDist(1)*1.6; st.yaw = .5; st.pit = .35;
@@ -710,12 +718,17 @@ function setPlay(on){ playing = on; $('play').textContent = on ? '❚❚ Pause' 
 $('play').onclick = () => setPlay(!playing);
 $('prev').onclick = () => { setPlay(false); go(stop-1); };
 $('next').onclick = () => { setPlay(false); go(stop+1); };
-$('det').onclick = () => { detOn = !detOn; $('det').setAttribute('aria-pressed', detOn); starMat.uniforms.det.value = detOn ? 1 : 0; if (rings) rings.visible = detOn && !flatOn; renderReadout(); };
+function renderKey(){
+  const k = $('key'); k.hidden = !detOn || flatOn; if (k.hidden) return;
+  k.innerHTML = '<b>Star types</b>' + COLS.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('') +
+    (rings ? '<span><i class="ring"></i>Galaxy found by the detector</span>' : '');
+}
+$('det').onclick = () => { detOn = !detOn; $('det').setAttribute('aria-pressed', detOn); starMat.uniforms.det.value = detOn ? 1 : 0; if (rings) rings.visible = detOn && !flatOn; renderReadout(); renderKey(); };
 $('flat').onclick = () => {
   flatOn = !flatOn; $('flat').setAttribute('aria-pressed', flatOn);
   const d = cache[SC[cur].id]; if (!d) return;
   planeMat.uniforms.map.value = flatOn ? d.orig : d.bg; planeMat.uniforms.amp.value = flatOn ? 0 : SC[cur].amp;
-  stars.visible = !flatOn; if (rings) rings.visible = detOn && !flatOn;
+  stars.visible = !flatOn; if (rings) rings.visible = detOn && !flatOn; renderKey();
   go(stop, 1.4);
 };
 addEventListener('keydown', e=>{ if (e.target.closest('input,textarea') || $('dlg').classList.contains('open')) return; if (e.key===' ' && e.target===document.body){ e.preventDefault(); setPlay(!playing); } });
@@ -734,7 +747,7 @@ function renderReadout(){
     ['Blue gas', m.blue_gas, m.blue_gas/60, m.blue_gas+'%', '#7cc4ff']];
   if (s.id === 'abell3128') rows.push(['Big galaxies flagged', m.extended, m.extended/40, fmt(m.extended), 'var(--gold)']);
   $('mStats').innerHTML = rows.map(r=>`<div class="row"><span>${r[0]}</span><div class="track"><div class="fill" style="width:${Math.max(1.5,Math.min(100,r[2]*100)).toFixed(1)}%;background:${r[4]}"></div></div><span class="v">${r[3]}</span></div>`).join('')
-    + `<p class="note">Gas figures are the share of the frame covered by clearly coloured glowing gas. ${s.id==='abell3128' ? 'Turn on Detections to see the flagged galaxies circled in gold.' : 'Turn on Detections to colour every star by its class.'}</p>`;
+    + `<p class="note">Gas figures are the share of the frame covered by clearly coloured glowing gas. ${s.id==='abell3128' ? 'Turn on Star types to see these galaxies circled in gold.' : 'Turn on Star types to colour every star by its type.'}</p>`;
   const tot = Object.values(m.colour_mix).reduce((a,b)=>a+b,0);
   $('mStack').innerHTML = COLS.map(([k,c])=>`<div style="width:${(m.colour_mix[k]/tot*100).toFixed(2)}%;background:${c}" title="${k}"></div>`).join('');
   $('mLeg').innerHTML = COLS.map(([k,c])=>`<span><i style="background:${c}"></i>${k} ${Math.round(m.colour_mix[k]/tot*100)}%</span>`).join('');
