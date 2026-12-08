@@ -1,0 +1,15 @@
+# Image pipeline
+
+How the scenes in `data/` are made from NASA's public Roman images.
+
+1. **Source images.** Download each image's ~6000 px "base" JPG from its NASA asset page
+   (`https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/...`).
+   `crop_boxes.json` records where each scene's 16:9 framing sits inside that file.
+2. **Crop.** Cut the box from `crop_boxes.json` (height = width × 1413/2512) and save it as `<scene>-hr.jpg`.
+3. **Analyse.** `python3 analyze.py <dir with *-hr.jpg> ../data` builds, per scene:
+   star-free background, 4096 px and 2048 px textures, a detected star list (`-stars.json`)
+   and the summary numbers in `summary.json`. Depth maps are smoothed from the background.
+4. **Close-ups.** `locate_closeups.py` finds where NASA's close-up images sit inside each scene.
+   Only use positions that are checked by eye; small matches are unreliable.
+
+Requires Python 3 with numpy, scipy, scikit-image, Pillow and opencv-python.

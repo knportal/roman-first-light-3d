@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roman First Light 3D</title>
+<meta name="claude:search" content="An interactive 3D explorer of the first images from NASA's Nancy Grace Roman Space Telescope. Visitors fly through the Carina and Orion nebulae, the Milky Way core, the Large Magellanic Cloud, Fornax A and the Abell 3128 galaxy cluster, with guided tours, object explanations and image analytics. Dark, starry interface with a full-width 3D view, like a planetarium fly-through with a data panel.">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta property="og:title" content="Fly through Roman's first images in 3D">
+<meta property="og:description" content="Guided 3D fly-throughs of NASA's Nancy Grace Roman Space Telescope first images, with what's what: stars, nebulae, galaxies, black holes and planets.">
+<meta property="og:image" content="https://roman.plenitudo.ai/thumb.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://roman.plenitudo.ai/">
+<meta property="og:type" content="website">
+<meta name="twitter:image" content="https://roman.plenitudo.ai/thumb.jpg">
+<meta name="twitter:title" content="Fly through Roman's first images in 3D">
+<meta name="twitter:description" content="Guided 3D fly-throughs of the first images from NASA's Nancy Grace Roman Space Telescope, with what's what in each scene.">
+<meta name="description" content="Guided 3D fly-throughs of the first images from NASA's Nancy Grace Roman Space Telescope: stars, nebulae, galaxies, black holes and planets explained.">
+<link rel="canonical" href="https://roman.plenitudo.ai/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: awed but exact, a planetarium show narrated by a careful scientist
+   IDEA: a planetarium console, the dome (3D view) above, the instrument readouts below
+   PICTURE: the live 3D fly-through filling the first screen, edge to edge
+   COLOUR and TYPE: deep space #05070d, starlight ice #9fd8ff support, sodium gold #ffb547 accent; Archivo + Inter
+   LAYOUT: full-bleed dome, scene strip, caption card overlay, then readout bands */
+:root{color-scheme:dark;--gx:max(16px,5vw,calc((100vw - 1240px) / 2));--bg:#05070d;--panel:#0c111c;--line:#1d2638;--ink:#e9eef7;--dim:#9aa7bd;--ice:#9fd8ff;--gold:#ffb547;--red:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+a{color:var(--ice)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.band{padding:clamp(40px,5vw,72px) var(--gx)}
+.band h2{margin-bottom:8px}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding:28px var(--gx) 18px}
+header h1{font-size:clamp(28px,4.2vw,48px);font-weight:800}
+header h1 span{color:var(--gold)}
+header p{margin:10px 0 0;color:var(--dim);max-width:64ch}
+</style>
+<header>
+  <div>
+    <h1>Fly through Roman's <span>first light</span></h1>
+    <p>Six of the first images from NASA's Nancy Grace Roman Space Telescope, released Dec. 7, 2026, turned into explorable 3D scenes with guided tours, NASA's own close-ups and a readout of what's in each one. Plus the seventh: a star's glare switched off.</p>
+  </div>
+</header>
+
+<style>
+.tabs{display:flex;gap:10px;padding:0 var(--gx) 16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gx)}
+@media(min-width:1180px){.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible}.tab{min-width:0}.tab b,.tab small{overflow:hidden;text-overflow:ellipsis}}
+.tab{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;min-height:56px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:left}
+.tab img{width:64px;height:36px;border-radius:5px;object-fit:cover;display:block}
+.tab b{display:block;font-size:14px;font-weight:600;white-space:nowrap}
+.tab small{display:block;font-size:13px;color:var(--dim);white-space:nowrap}
+.tab[aria-selected=true]{border-color:var(--gold);background:#1a1609}
+</style>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Choose an image"></nav>
+
+<style>
+.dome{position:relative;height:min(68vh,720px);min-height:420px;background:#000;overflow:hidden;touch-action:pan-y}
+.dome canvas{touch-action:pan-y}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:10px;background:rgba(5,7,13,.88);border:1px solid var(--line);font-size:15px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+.toast.on{opacity:1}
+.dome canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.dome canvas:active{cursor:grabbing}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px;pointer-events:none;transition:opacity .5s}
+.mk{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:1.5px solid rgba(255,181,71,.85);background:rgba(5,7,13,.55);color:var(--gold);font:600 13px Inter,sans-serif;display:grid;place-items:center;padding:0}
+.mk.on{background:var(--gold);color:#140e02}
+.pill{position:absolute;display:flex;align-items:center;gap:7px;min-height:32px;padding:3px 12px 3px 3px;border-radius:17px;border:1px solid rgba(255,181,71,.8);background:rgba(5,7,13,.8);color:var(--ink);font:600 13px Inter,sans-serif;white-space:nowrap;transform:translate(-15px,-50%);transition:opacity .25s}
+.pill i{width:24px;height:24px;border-radius:50%;background:var(--gold);color:#140e02;font-style:normal;display:grid;place-items:center;font-size:12px}
+.pill i.d{width:12px;height:12px;margin:0 6px;background:transparent;border:2px solid var(--gold)}
+.info{position:absolute;right:max(2vw,12px);top:12px;width:min(330px,calc(100% - 24px));background:rgba(8,11,19,.94);border:1px solid var(--gold);border-radius:12px;padding:14px 16px;display:none}
+.info.open{display:block}
+.info .k{color:var(--gold);font-size:13px;font-weight:600}
+.info h3{font-size:20px;margin:2px 0 6px}
+.info p{margin:0 0 10px;font-size:15px;color:#cfd7e6}
+.info img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;margin:10px 0 12px;background:#000}
+.info .cr{font-size:12px;color:var(--dim);margin:-6px 0 10px}
+.info .lk{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.info{max-height:calc(100% - 24px);overflow:auto}
+.info .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:20px}
+@media(max-width:600px){.dome.inf .cap{display:none}}
+.cap{position:absolute;left:max(2vw,12px);bottom:14px;width:min(380px,calc(100% - 24px));background:rgba(8,11,19,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 44px 12px 14px;transition:opacity .3s}
+.cap .mn{position:absolute;top:2px;right:2px;width:40px;height:40px;border:0;background:none;color:var(--dim);font-size:18px;line-height:1}
+.cap.min{width:auto;padding:8px 44px 8px 14px}.cap.min h2,.cap.min p{display:none}.cap.min .k{margin:0;line-height:24px}
+.cap h2{font-size:20px;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.cap .k{color:var(--gold);font-size:13px;font-weight:600;margin-bottom:4px}
+.cap p{margin:5px 0 0;font-size:14px;line-height:1.45;color:#dfe6f2;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px var(--gx);background:#090c15;border-bottom:1px solid var(--line)}
+.btn{min-height:44px;padding:0 14px;border-radius:9px;border:1px solid #2b3650;background:rgba(12,17,28,.9);font-size:14px;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--gold);color:#140e02;border-color:var(--gold)}
+.btn[aria-pressed=true]{border-color:var(--ice);color:var(--ice)}
+.hint{flex-basis:100%;margin:2px 0 0;font-size:13px;color:var(--dim);text-align:left}
+@media(max-width:600px){.cap{bottom:auto;top:10px}.hint{display:none}.btn{padding:0 11px}.bar{padding:10px 12px}}
+</style>
+<section class="dome" id="dome" aria-label="3D view">
+  <canvas id="gl"></canvas>
+  <div class="load" id="load">Loading the 3D view…</div>
+  <div id="marks"></div>
+  <div class="info" id="info" role="dialog" aria-label="About this area"><button class="x" id="infoX" aria-label="Close">✕</button><div id="infoB"></div></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+  <div class="toast" id="toast"></div>
+</section>
+  <div class="bar">
+    <button class="btn" id="prev" aria-label="Previous stop">◀</button>
+    <button class="btn pri" id="play">▶ Play tour</button>
+    <button class="btn" id="next" aria-label="Next stop">▶</button>
+    <button class="btn" id="det" aria-pressed="false">Detections</button>
+    <button class="btn" id="flat" aria-pressed="false">Flat original</button>
+    <button class="btn" id="snap">Snapshot for social</button>
+    <span class="hint" id="hint">Drag to tilt · ⌘/Ctrl + scroll or pinch to zoom · double-click to fly there · tap a name for more</span>
+  </div>
+
+<p style="margin:10px var(--gx) 0;font-size:13px;color:var(--dim)">The 3D depth is an artistic reconstruction. Stars are lifted off the gas, and brighter gas sits closer. It is not the real distance to each object.</p>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.read h2{font-size:clamp(26px,3vw,36px)}
+.sub{color:var(--dim);margin:8px 0 24px;max-width:70ch}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:1100px) and (min-width:861px),(max-width:560px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.fact b{display:block;font:700 22px/1.15 Archivo,sans-serif;color:var(--ice)}
+.fact span{display:block;margin-top:6px;font-size:13px;line-height:1.35;color:var(--dim)}
+.objs{display:grid;margin-top:24px;border-bottom:1px solid var(--line)}
+.obj{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.obj b{color:var(--gold);font-weight:600}
+.obj p{margin:0;font-size:15px;color:#cfd7e6}
+@media(max-width:520px){.obj{grid-template-columns:minmax(0,1fr);gap:2px}}
+.meter{margin:10px 0 4px}
+.meter .row{display:grid;grid-template-columns:130px minmax(0,1fr) 76px;gap:12px;align-items:center;font-size:14px;margin:7px 0}
+.meter .track{height:12px;background:#141b2a;border-radius:6px;overflow:hidden}
+.meter .fill{height:100%;border-radius:6px}
+.meter .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:10px 0 6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--dim)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{font-size:13px;color:var(--dim);margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}
+.grid2>.card{align-self:start}
+.card h3{font-size:19px;margin-bottom:8px}
+</style>
+<section class="band"><div class="wrap grid2">
+  <div class="read">
+    <h2 id="rTitle"></h2>
+    <p class="sub" id="rSub"></p>
+    <div class="facts" id="rFacts"></div>
+    <div class="objs" id="rObjs"></div>
+  </div>
+  <div class="card">
+    <h3>Measured from this image</h3>
+    <p class="note" style="margin-top:0">Our own analysis of NASA's public release images, 3,000 to 6,000 pixels wide. The full-resolution images and science data are far larger, so these counts are a sample, not a catalogue.</p>
+    <div class="meter" id="mStats"></div>
+    <h3 style="margin-top:18px">Star colour mix</h3>
+    <div class="stack" id="mStack"></div>
+    <div class="legend" id="mLeg"></div>
+    <p class="note">Roman sees infrared light, so NASA maps its filters to colours. "Blue" means a star is brighter in the shorter-wavelength filters, which usually means hotter.</p>
+  </div>
+</div></section>
+
+<style>
+.cuhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px}
+.cuhead h2{font-size:clamp(24px,2.8vw,32px)}
+.cug{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.cuc{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s}
+.cuc:hover{border-color:var(--gold);transform:translateY(-2px)}
+.cuc img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#000}
+.cuc .b{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cuc b{font-size:16px;font-weight:600}
+.cuc p{margin:0;font-size:14px;line-height:1.45;color:#cfd7e6;flex:1}
+.cuc .act{font-size:13px;font-weight:600;color:var(--gold)}
+.cuc .act.ext{color:var(--ice)}
+@media(max-width:600px){.cug{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cuc .b{padding:10px 12px 12px}.cuc b{font-size:14px}.cuc p{font-size:13px}.cuc .act{font-size:12px}}
+.cuempty{padding:20px 24px;border:1px dashed var(--line);border-radius:12px;color:var(--dim)}
+</style>
+<section class="band" id="cuBand" style="padding-top:0"><div class="wrap">
+  <div class="cuhead"><h2 id="cuT">NASA's close-ups</h2><a id="cuLink" href="#">Read NASA's full story ↗</a></div>
+  <p class="sub" id="cuSub"></p>
+  <div class="cug" id="cug"></div>
+</div></section>
+
+<style>
+.betag{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.betag{grid-template-columns:minmax(0,1fr)}}
+.betag figure{margin:0}
+.betag video{display:block;width:100%;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:#1b1f3b}
+.betag figcaption{margin-top:10px;font-size:13px;color:var(--dim)}
+.betag h2{font-size:clamp(26px,3vw,36px)}
+.betag .k{color:var(--gold);font-size:13px;font-weight:600;margin-bottom:6px}
+.betag p{color:#cfd7e6}
+.betag .facts{margin:22px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.betag figure{max-width:460px;width:100%;justify-self:center}
+</style>
+<section class="band" style="background:#080b14"><div class="wrap betag">
+  <figure>
+    <video id="betaV" src="data/beta-carinae.mp4" autoplay muted loop playsinline controls aria-label="Roman's coronagraph dimming the glare of the star Beta Carinae, round by round"></video>
+    <figcaption>Beta Carinae, Coronagraph Instrument. Credit: NASA, Caltech/IPAC, STScI. Processing: Garreth Ruane, Joon Seo (JPL).</figcaption>
+  </figure>
+  <div>
+    <div class="k">The seventh first image</div>
+    <h2>Roman made a star's glare disappear</h2>
+    <p>The Coronagraph Instrument is a technology test for photographing planets around other stars, which can be hundreds of millions of times brighter than their planets. Over dozens of hour-long rounds, its flexible mirrors "dug a dark hole" in the glare of Beta Carinae, a bright star about 113 light-years away with no known planets. The video shows the leftover light fading round by round.</p>
+    <div class="facts">
+      <div class="fact"><b>99.9999%+</b><span>of the star's light blocked</span></div>
+      <div class="fact"><b>10 million×</b><span>fainter planets it must be able to see</span></div>
+      <div class="fact"><b>~10 pm</b><span>mirror-shape control, in picometres</span></div>
+      <div class="fact"><b>Dozens</b><span>of hour-long correction rounds</span></div>
+    </div>
+    <a href="https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-successfully-masks-glare-of-nearby-star-beta-carinae">NASA: Roman masks the glare of Beta Carinae ↗</a>
+  </div>
+</div></section>
+
+<style>
+.cmp h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:6px}
+.ctab{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+.ctab{min-width:640px}
+.ctab th,.ctab td{padding:14px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ctab th:first-child,.ctab td:first-child{padding-left:20px}.ctab th:last-child,.ctab td:last-child{padding-right:20px}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:20px}.tbl .ctab{margin-top:0}.ctab tr:last-child td{border-bottom:0}
+.ctab th{font-weight:600;color:var(--dim);font-size:13px;white-space:nowrap}
+.ctab tr[data-i]:hover td{background:#10172a}
+.ctab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini{height:10px;border-radius:5px;background:var(--ice)}
+.ctab tr.on td{background:#111829}
+</style>
+<section class="band cmp"><div class="wrap">
+  <h2>The galactic core and Carina are the most crowded fields</h2>
+  <p class="sub">All six images compared using the same detector settings. Select a row to open that scene.</p>
+  <div class="scroll tbl"><table class="ctab" id="cmp"></table></div>
+</div></section>
+
+<style>
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){.about{grid-template-columns:minmax(0,1fr)}}
+.about h2{font-size:clamp(26px,3vw,36px);margin-bottom:10px}
+.about ul{padding-left:20px;margin:14px 0 0}
+.about li{margin:0 0 10px}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+@media(max-width:560px){.links{grid-template-columns:minmax(0,1fr)}}
+.links a{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-decoration:none}
+.links a b{display:block;color:var(--ink);font-weight:600}
+.links a span{display:block;margin-top:4px;font-size:13px;line-height:1.35;color:var(--dim)}
+</style>
+<section class="band" style="background:#080b14"><div class="wrap about">
+  <div>
+    <h2>About the telescope</h2>
+    <p>The Nancy Grace Roman Space Telescope is NASA's newest flagship observatory. It is named for Nancy Grace Roman, NASA's first chief of astronomy, often called the "mother of Hubble."</p>
+    <ul>
+      <li><b>Mirror:</b> 2.4 metres (7.9 feet), the same size as Hubble's. A shorter focal length gives it a much wider view.</li>
+      <li><b>Wide Field Instrument:</b> a 300-megapixel near-infrared camera with 18 detectors. One shot covers about 100 times Hubble's view at similar sharpness.</li>
+      <li><b>Coronagraph Instrument:</b> blocks a star's glare to test technology for imaging planets around other stars. It was tested on the star Beta Carinae for these first views.</li>
+      <li><b>Where it is:</b> the second Sun–Earth Lagrange point (L2), about 1.5 million km from Earth. It launched Aug. 30, 2026, and full science operations are expected by Jan. 1, 2027.</li>
+      <li><b>Who runs it:</b> NASA Goddard manages the mission with JPL, Caltech/IPAC and the Space Telescope Science Institute (STScI).</li>
+      <li><b>Big goals:</b> map dark energy and dark matter, survey the Milky Way, and find about 100,000 transiting planets plus more than 1,000 planets by microlensing.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Official sources</h2>
+    <div class="links">
+      <a href="https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/"><b>NASA release: first images from Roman</b><span>nasa.gov · Dec. 7, 2026</span></a>
+      <a href="https://www.nasa.gov/RomanFirstImages/"><b>Roman first images gallery</b><span>nasa.gov · full gallery and downloads</span></a>
+      <a href="https://science.nasa.gov/mission/roman-space-telescope/"><b>Roman mission home</b><span>science.nasa.gov</span></a>
+      <a href="https://science.nasa.gov/mission/hubble/observatory/hubble-vs-roman/"><b>Hubble vs. Roman</b><span>science.nasa.gov · how the two compare</span></a>
+      <a href="https://science.nasa.gov/mission/roman-space-telescope/galactic-bulge-time-domain-survey/"><b>Galactic Bulge Time-Domain Survey</b><span>science.nasa.gov · the planet hunt</span></a>
+      <a href="https://www.stsci.edu/roman"><b>Roman at STScI</b><span>stsci.edu · science operations</span></a>
+      <a href="https://roman-docs.stsci.edu/data-handbook/accessing-wfi-data/the-roman-archive-in-mast"><b>Roman data archive (MAST)</b><span>roman-docs.stsci.edu · where the science data will be released</span></a>
+      <a href="https://www.nasa.gov/nasa-brand-center/images-and-media/"><b>NASA image use guidelines</b><span>nasa.gov · how these images may be used</span></a>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){.share{grid-template-columns:minmax(0,1fr)}}
+.share h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:8px}
+.srow{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.srow a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9px;border:1px solid #2b3650;background:var(--panel);text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
+footer{padding:28px var(--gx) 48px;color:var(--dim);font-size:13px;border-top:1px solid var(--line)}
+</style>
+<style>
+.next h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:6px}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:8px}
+@media(max-width:860px){.road{grid-template-columns:minmax(0,1fr)}}
+.road .card p{margin:0;font-size:15px;color:#cfd7e6}
+.road .card h3{margin:6px 0 10px}
+.road .card .k{font-size:13px;color:var(--gold);font-weight:600}
+</style>
+<section class="band next"><div class="wrap">
+  <h2>What comes next: mapping dark matter and dark energy</h2>
+  <p class="sub">These are only first-light images. Full science starts in 2027, and all Roman science data will be public immediately, with no exclusive period, through STScI's MAST archive. That opens the door to new layers in this explorer.</p>
+  <div class="road">
+    <div class="card"><div class="k">High Latitude Wide Area Survey</div><h3>Dark matter maps</h3><p>Roman will measure tiny distortions in the shapes of millions of galaxies. That weak lensing reveals where invisible dark matter sits. A future layer could overlay those maps on scenes like Abell 3128.</p></div>
+    <div class="card"><div class="k">High Latitude Time Domain Survey</div><h3>Dark energy from supernovae</h3><p>Exploding stars of a known brightness act as cosmic mileposts that measure how fast the universe's expansion is speeding up. A timeline view could show them as they're found.</p></div>
+    <div class="card"><div class="k">Galactic Bulge Time-Domain Survey</div><h3>Planets and black holes</h3><p>Repeated scans of the Milky Way core should turn up about 100,000 transiting planets, 1,000+ microlensing planets and hundreds of black holes. Those could appear here as live markers.</p></div>
+  </div>
+</div></section>
+
+<section class="band" style="background:#080b14;border-top:1px solid var(--line)"><div class="wrap share">
+  <div>
+    <h2>Share a scene</h2>
+    <p>Each scene has its own link, so a friend lands on the same fly-through. Use <b>Snapshot for social</b> above for a ready-made post image with the credit line included.</p>
+    <div class="srow" id="srow"></div>
+    <p class="note" id="sNote"></p>
+  </div>
+  <div>
+    <h2>Can these images be used?</h2>
+    <p>Yes, for this kind of project. NASA says its images are generally not subject to US copyright, and its guidelines allow use on websites and in educational and informational projects. The rules are:</p>
+    <ul style="padding-left:18px">
+      <li>Credit the source. Here that's NASA, STScI, Caltech/IPAC.</li>
+      <li>Don't use the NASA logo, and don't suggest NASA endorses you or a product.</li>
+      <li>Commercial use, like merchandise or ads, has extra rules.</li>
+    </ul>
+  </div>
+</div></section>
+
+<footer>Images: NASA, STScI, Caltech/IPAC. Image processing: J. DePasquale, A. Pagan, R. Hurt, D. Fadda, J. Rizzo and team. 3D reconstruction and analytics are independent work and are not affiliated with or endorsed by NASA. Facts are from NASA's release of Dec. 7, 2026, and NASA mission pages.</footer>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;place-items:center;padding:16px;z-index:9}
+.dlg.open{display:grid}
+.dlg .in{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:min(720px,100%);max-height:94vh;overflow:auto}
+.dlg img{display:block;max-width:100%;max-height:62vh;margin:10px auto;border-radius:8px}
+.fmt{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="in">
+    <h3 id="dlgT" style="font-size:20px">Your snapshot</h3>
+    <div class="fmt" style="margin-top:10px">
+      <button class="btn" data-f="sq" aria-pressed="false">Square 1080</button>
+      <button class="btn" data-f="pt" aria-pressed="true">Portrait 4:5</button>
+      <button class="btn" data-f="ls" aria-pressed="false">Landscape 16:9</button>
+    </div>
+    <img id="snapImg" alt="Snapshot of the current 3D view with caption and credit">
+    <p class="note" style="text-align:center">Save it with Download, or right-click or press and hold the image, or copy it straight into a post.</p>
+    <div class="srow" style="justify-content:center">
+      <button class="btn pri" id="copyImg">Copy image</button>
+      <a class="btn" id="dlImg" download="roman-3d-snapshot.png" style="display:none;align-items:center;text-decoration:none">Download</a>
+      <button class="btn" id="closeDlg">Close</button>
+    </div>
+    <p class="note" id="copyMsg" style="text-align:center"></p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+let IN_CLAUDE = /claude/i.test(location.hostname); try { if (window.self !== window.top) IN_CLAUDE = true; } catch(e){ IN_CLAUDE = true; }
+const SHARE_URL = IN_CLAUDE ? 'https://claude.ai/artifact/8EhFQ6QrDDzrrHjoDf1UK1' : location.origin + location.pathname;
+const W = 16, H = 9;
+const CREDIT = 'NASA, STScI, Caltech/IPAC';
+const SC = [
+ {id:'carina', name:'Carina Nebula', short:'Star nursery', amp:1.1, spread:1.3,
+  sub:'A star-forming cloud in our own galaxy, about 7,500 light-years away, seen through its dust in infrared.',
+  facts:[['19,000','square light-years covered'],['1 billion+','pixels in the mosaic'],['9 hours','of Roman time'],['1 month+','for earlier telescopes']],
+  objs:{Stars:'Hot, massive young stars light the whole scene. Their radiation and winds shape the gas around them.',Nebulae:'Glowing gas and dust. Massive stars have carved out the bubble called Gum 31.',Galaxies:'None targeted. This view is inside our own Milky Way.','Black holes':'None visible. The heaviest stars here may one day collapse into black holes or neutron stars.',Planets:'Too small to see, but planets form around young stars like these.'},
+  stops:[[.5,.5,1,'Carina from Roman','A billion-plus-pixel view of one of the Milky Way\'s busiest star factories.'],
+   [.45,.62,.42,'The Gum 31 bubble','A cavity blown clear by the light and winds of massive young stars. Infrared lets Roman see into it through the dust.'],
+   [.22,.64,.22,'Dark dust pillars','Cold, dense dust that blocks light even in infrared. Clouds like this are where new stars condense.'],
+   [.28,.41,.2,'A brilliant star','A very bright star whose glow spills into the gas. Switch to Flat original to see its spikes, which come from the telescope\'s optics.'],
+   [.72,.38,.24,'Glowing red knot','A compact pocket of gas lit up by stars embedded inside it.'],
+   [.82,.89,.22,'Young blue cluster','A tight group of hot blue stars that were born together.']]},
+ {id:'orion', name:'Orion Nebula', short:'Nearest big nursery', amp:1.2, spread:1.2,
+  sub:'The nearest region forming massive stars, about 1,500 light-years away.',
+  facts:[['1,500','light-years away'],['8 fields','in the mosaic'],['10 hours','of Roman time'],['weeks','for earlier telescopes']],
+  objs:{Stars:'Thousands of newborn stars, many still wrapped in the gas they formed from.',Nebulae:'The glowing cloud is lit and sculpted by a small group of massive stars at its heart.',Galaxies:'None. This is in our own galaxy, close by in cosmic terms.','Black holes':'None visible.',Planets:'Roman picks out disks of gas and dust around young stars, the raw material of new planets.'},
+  stops:[[.5,.5,1,'Orion from Roman','The closest place where heavy stars are being born, seen in eight stitched fields.'],
+   [.52,.49,.28,'The heart of Orion','The brightest region, lit by the Trapezium, a small group of massive young stars.'],
+   [.6,.08,.28,'Red dust filaments','Threads of dusty gas at the cloud\'s edge, glowing in the infrared.'],
+   [.48,.68,.35,'The blue cavity','Hot stars have hollowed out the gas here, leaving a bright, open bowl.'],
+   [.34,.96,.18,'A foreground star','A bright star between us and the nebula, with the telescope\'s spike pattern.']]},
+ {id:'galactic-center', name:'Milky Way core', short:'300 million stars', amp:.8, spread:.9,
+  sub:'A 28-field mosaic toward the centre of our galaxy, a preview of Roman\'s planet-hunting survey.',
+  facts:[['300 million','stars in the mosaic'],['28 fields','stitched together'],['~100,000','transiting planets expected'],['1,000+','planets via microlensing']],
+  objs:{Stars:'A wall of stars from the galaxy\'s crowded central bulge. Most of the glow is unresolved starlight.',Nebulae:'Includes planetary nebulae, the shells of dying stars, and suspected Herbig-Haro objects, jets from newborn stars.',Galaxies:'Our own, seen edge-on toward its middle.','Black holes':'Sagittarius A*, about 4 million times the Sun\'s mass, sits at the galaxy\'s centre in this direction. Roman\'s survey here should also find hundreds of stellar-mass black holes.',Planets:'Not visible yet. Roman will watch this region for stars dimming or brightening, which reveals planets.'},
+  stops:[[.5,.5,1,'Toward the centre','Hundreds of millions of stars behind lanes of dust, in the direction of the Milky Way\'s centre.'],
+   [.62,.21,.3,'A dark cloud','A dense dust cloud silhouetted against countless background stars.'],
+   [.45,.48,.3,'The dust web','Filaments of dust thread across the bulge, dimming the starlight behind them.'],
+   [.38,.84,.28,'Glowing inner bulge','Lower down, crowded starlight from the bulge shines through gaps in the dust.'],
+   [.85,.15,.25,'Thinner dust','Where the dust thins out, far more stars show through.']]},
+ {id:'lmc', name:'Large Magellanic Cloud', short:'Neighbour galaxy', amp:.35, spread:.7,
+  sub:'The central bar of a satellite galaxy of the Milky Way, about 160,000 light-years away.',
+  facts:[['10–15 million','stars, clusters and galaxies'],['28 hours','in all 8 filters'],['2.5 TB','of data'],['1/10','the Milky Way\'s size']],
+  objs:{Stars:'Millions of individual stars resolved in another galaxy, which is why this image is used for calibration too.',Nebulae:'A few glowing purple wisps of gas where new stars are forming.',Galaxies:'The LMC itself, plus distant background galaxies showing through.','Black holes':'None visible.',Planets:'Not visible at this distance.'},
+  stops:[[.5,.5,1,'The LMC\'s bar','Every grain of this texture is a star in a neighbouring galaxy.'],
+   [.4,.82,.22,'Glowing nebula pair','Pockets of gas lit by young stars, rare bright spots in this field.'],
+   [.76,.84,.22,'A curling arc of gas','A twisting filament of glowing gas around a group of stars.'],
+   [.55,.45,.14,'Zoomed into the crowd','Up close, the haze breaks into separate stars. That sharpness lets astronomers count them.']]},
+ {id:'fornax-a', name:'Fornax A', short:'Galaxy merger', amp:.55, spread:.6,
+  sub:'The giant galaxy NGC 1316, about 65 million light-years away, still reshaping after a merger.',
+  facts:[['65 million','light-years away'],['3 billion','years since the merger began'],['9 hours','in a single frame'],['100+','images for other telescopes']],
+  objs:{Stars:'Most points are Milky Way stars in front. The smooth glow is billions of stars in NGC 1316.',Nebulae:'No bright nebulae. The faint loops are shells of stars.',Galaxies:'NGC 1316, the merged giant, with the spiral NGC 1317 to its left and many background galaxies.','Black holes':'NGC 1316\'s central supermassive black hole drives radio jets that make Fornax A one of the brightest radio sources in the sky.',Planets:'Not visible at this distance.'},
+  stops:[[.5,.5,1,'Fornax A','A merged giant galaxy wrapped in shells of stars from a collision that began about 3 billion years ago.'],
+   [.458,.486,.28,'The core of NGC 1316','Home of a supermassive black hole whose jets blow giant radio lobes beyond this frame.'],
+   [.326,.361,.2,'NGC 1317','A smaller spiral galaxy just left of centre.'],
+   [.66,.22,.4,'Shells of stars','Faint loops of stars flung outward when galaxies merged.'],
+   [.4,.8,.35,'The southern loop','Another tidal shell curling around the bottom of the galaxy.'],
+   [.731,.612,.12,'A distant spiral','A far more distant galaxy seen edge-on, well behind Fornax A.']]},
+ {id:'abell3128', name:'Abell 3128', short:'Galaxy cluster', amp:.25, spread:.9,
+  sub:'A cluster of a few hundred galaxies about 800 million light-years away, and the only first image with spectra.',
+  facts:[['800 million','light-years away'],['few hundred','member galaxies'],['100,000s','of background galaxies'],['Spectra','only first image with them']],
+  objs:{Stars:'The spiky points are Milky Way stars in the foreground.',Nebulae:'None. The fuzzy blobs are whole galaxies.',Galaxies:'Big smooth ellipticals in the cluster, plus hundreds of thousands of fainter galaxies far behind it.','Black holes':'Large galaxies like these usually host a central supermassive black hole, but none is visible here. Most of a cluster\'s mass is invisible dark matter.',Planets:'Not visible at this distance.'},
+  stops:[[.5,.5,1,'Abell 3128','Hundreds of galaxies bound together by gravity, with countless more far behind.'],
+   [.48,.2,.28,'Giant ellipticals','The cluster\'s largest galaxies: smooth, round and full of old stars.'],
+   [.47,.53,.3,'The cluster centre','Members crowd together where the cluster\'s gravity is strongest.'],
+   [.27,.93,.18,'A foreground star','A Milky Way star in front of the cluster. The spikes come from the telescope\'s optics.'],
+   [.82,.45,.12,'Deep background','Each tiny smudge here is a galaxy far behind the cluster.']]}
+];
+const AREAS = {"carina": [[0.45, 0.62, "Gum 31 bubble", "Bubble of glowing hydrogen (H II region)", "Hot young stars ionise the gas around them and push it outward, leaving this glowing shell.", "https://en.wikipedia.org/wiki/H_II_region", 0.75, 1], [0.22, 0.64, "Dark dust pillars", "Dark nebula", "Dust so dense it blocks background light. Gravity can pull clouds like this into new stars.", "https://en.wikipedia.org/wiki/Dark_nebula", 0.45, 2], [0.28, 0.41, "Bright star", "Foreground star", "A bright star in front of the nebula. The spikes come from the telescope optics.", "https://en.wikipedia.org/wiki/Diffraction_spike", 0.4, 3], [0.72, 0.38, "Red glowing knot", "Star-forming knot", "A compact cloud lit by stars embedded inside it.", "https://en.wikipedia.org/wiki/Star_formation", 0.45, 4], [0.836, 0.877, "Little Jewel Box (NGC 3293)", "Young open cluster", "A young cluster with blue supergiant stars. The 12-point spikes come from the telescope optics.", "https://en.wikipedia.org/wiki/NGC_3293", 0.45, 5, "ca-jewel"], [0.5, 0.5, "Carina Nebula", "Star-forming nebula", "One of the largest star-forming regions in our galaxy.", "https://en.wikipedia.org/wiki/Carina_Nebula", 1.01, 0], [0.628, 0.564, "Star with an active jet", "Young stars", "Young stars in a braid of dust, firing out jets of plasma.", "https://en.wikipedia.org/wiki/Herbig%E2%80%93Haro_object", 0.3, 0, "ca-jet"]], "orion": [[0.52, 0.49, "Trapezium region", "Young massive stars", "A tight group of massive young stars that lights up the whole nebula.", "https://en.wikipedia.org/wiki/Trapezium_Cluster", 0.7, 1], [0.6, 0.08, "Dust filaments", "Molecular cloud", "Cold, dusty gas at the cloud edge, the raw material for future stars.", "https://en.wikipedia.org/wiki/Molecular_cloud", 0.5, 2], [0.48, 0.68, "Blue cavity", "Ionised cavity", "Radiation from hot stars has cleared the gas here.", "https://en.wikipedia.org/wiki/Orion_Nebula", 0.55, 3], [0.34, 0.96, "Bright star", "Foreground star", "A bright star between us and the nebula.", "https://en.wikipedia.org/wiki/Diffraction_spike", 0.35, 4], [0.57, 0.42, "Planet-forming disks", "Protoplanetary disks", "NASA says Roman reveals disks of gas and dust around young stars in Orion. They are too small to single out at this web image size.", "https://en.wikipedia.org/wiki/Protoplanetary_disk", 0.3, 0], [0.5, 0.5, "Orion Nebula", "Star-forming nebula", "The nearest region forming massive stars, about 1,500 light-years away.", "https://en.wikipedia.org/wiki/Orion_Nebula", 1.01, 0], [0.627, 0.151, "Herbig-Haro jets", "Star-forming region", "Deeply embedded young stars, with jets of gas streaming out of the dust.", "https://en.wikipedia.org/wiki/Herbig%E2%80%93Haro_object", 0.5, 0, "or-sfr"], [0.79, 0.142, "Protostar HOPS 99", "Protostar", "A star still forming, firing jets into its dusty cocoon. The small red disks nearby are background galaxies.", "https://en.wikipedia.org/wiki/Protostar", 0.3, 0, "or-hops"]], "galactic-center": [[0.62, 0.21, "Dark cloud", "Dark nebula", "A dense dust cloud seen in silhouette against background stars.", "https://en.wikipedia.org/wiki/Dark_nebula", 0.55, 1], [0.45, 0.48, "Dust lanes", "Interstellar dust", "Dust grains that dim and redden starlight. Infrared light gets through much better than visible light.", "https://en.wikipedia.org/wiki/Cosmic_dust", 0.55, 2], [0.38, 0.84, "Inner bulge glow", "Galactic bulge", "The crowded central bulge of the Milky Way, packed with old stars.", "https://en.wikipedia.org/wiki/Bulge_(astronomy)", 0.55, 3], [0.85, 0.15, "Thin-dust window", "Star field", "Less dust in the way, so many more stars show through.", "https://en.wikipedia.org/wiki/Galactic_Center", 0.5, 4], [0.5, 0.5, "Toward the Galactic Center", "Milky Way core", "The galaxy's centre, home to the black hole Sagittarius A*, lies in this direction about 26,000 light-years away.", "https://en.wikipedia.org/wiki/Sagittarius_A*", 1.01, 0]], "lmc": [[0.4, 0.82, "Nebula pair", "Emission nebulae", "Gas glowing because young stars nearby energise it.", "https://en.wikipedia.org/wiki/Emission_nebula", 0.55, 1], [0.76, 0.84, "Gas arc", "Emission nebula", "A curling filament of glowing gas around a group of stars.", "https://en.wikipedia.org/wiki/Emission_nebula", 0.55, 2], [0.55, 0.45, "Resolved stars", "Stellar population", "Individual stars in another galaxy, about 160,000 light-years away.", "https://en.wikipedia.org/wiki/Large_Magellanic_Cloud", 0.35, 3], [0.5, 0.5, "Large Magellanic Cloud", "Satellite galaxy", "A small galaxy orbiting the Milky Way.", "https://en.wikipedia.org/wiki/Large_Magellanic_Cloud", 1.01, 0]], "fornax-a": [[0.458, 0.486, "NGC 1316", "Merged giant galaxy", "The merged giant at the heart of Fornax A. Dust lanes show up against its bright core, and its central supermassive black hole powers huge radio lobes.", "https://en.wikipedia.org/wiki/NGC_1316", 0.75, 1, "fx-core"], [0.326, 0.361, "NGC 1317", "Spiral galaxy", "A neighbouring spiral that kept its neat arms, unlike the disrupted NGC 1316.", "https://en.wikipedia.org/wiki/NGC_1317", 0.6, 2, "fx-1317"], [0.66, 0.22, "Star shells", "Tidal shells", "Ripples of stars left behind by a galaxy merger.", "https://en.wikipedia.org/wiki/Shell_galaxy", 0.6, 3], [0.4, 0.8, "Southern loop", "Tidal shell", "Another loop of stars thrown out in the merger.", "https://en.wikipedia.org/wiki/Shell_galaxy", 0.55, 4], [0.731, 0.612, "Edge-on spiral", "Background galaxy", "A distant spiral galaxy seen from the side, far behind Fornax A.", "https://en.wikipedia.org/wiki/Spiral_galaxy", 0.35, 5], [0.215, 0.975, "Bright star", "Foreground star", "A Milky Way star in front of everything else.", "https://en.wikipedia.org/wiki/Diffraction_spike", 0.3, 0], [0.458, 0.52, "Supermassive black hole", "Central black hole", "Hidden in NGC 1316's core. It is not visible itself, but its jets make Fornax A one of the brightest radio sources in the sky.", "https://en.wikipedia.org/wiki/Supermassive_black_hole", 0.2, 0], [0.061, 0.542, "Dwarf galaxy", "Background dwarf galaxy", "A hazy blue dwarf galaxy, one of many Roman reveals behind Fornax A.", "https://en.wikipedia.org/wiki/Dwarf_galaxy", 0.3, 0, "fx-dwarf"]], "abell3128": [[0.523, 0.224, "Giant elliptical", "Bright cluster galaxy", "One of the cluster's largest galaxies: smooth, round and full of old stars.", "https://en.wikipedia.org/wiki/Elliptical_galaxy", 0.55, 1], [0.436, 0.193, "Elliptical galaxy", "Cluster member", "Another big elliptical near the cluster's top.", "https://en.wikipedia.org/wiki/Elliptical_galaxy", 0.35, 0], [0.47, 0.53, "Cluster centre", "Galaxy cluster core", "Where member galaxies crowd most tightly.", "https://en.wikipedia.org/wiki/Galaxy_cluster", 0.7, 2], [0.27, 0.93, "Foreground star", "Milky Way star", "A star in our own galaxy. The spikes come from the telescope optics.", "https://en.wikipedia.org/wiki/Diffraction_spike", 0.4, 3], [0.82, 0.45, "Background galaxies", "Distant galaxies", "Each faint smudge is a galaxy far behind the cluster.", "https://en.wikipedia.org/wiki/Galaxy", 0.3, 4], [0.5, 0.5, "Abell 3128", "Galaxy cluster", "A cluster of a few hundred galaxies, about 800 million light-years away.", "https://en.wikipedia.org/wiki/Galaxy_cluster", 1.01, 0]]};
+const CU = {"carina": ["https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-sees-stellar-melting-pot-in-carina-nebula-complex", [["ca-jewel", "Little Jewel Box", "A young cluster of blue supergiant stars."], ["ca-jet", "Star with an active jet", "Young stars in a dusty braid, firing out plasma jets."], ["ca-cliffs", "Cosmic Cliffs", "A dusty ridge along the lower edge of the Gum 31 bubble."], ["ca-pn", "Planetary nebula", "The shed layers of a dying star, seen in detail for the first time."], ["ca-emb", "Embedded stars", "Newborn stars hollowing out a cavity in their birth cloud."], ["ca-gal", "Background galaxy", "A distant galaxy glimpsed through the nebula's dust."]]], "orion": ["https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-image-of-orion-nebula-showcases-widespread-star-birth", [["or-sfr", "Herbig-Haro jets", "Embedded young stars with jets streaming out of the dust."], ["or-hops", "Protostar HOPS 99", "A forming star firing jets into its dusty cocoon."], ["or-chasm", "Main chasm", "The nebula's big bowl, carved by winds from the core's stars."], ["or-small", "Smaller chasm", "A smaller bowl lit by radiation from the bright stars inside."], ["or-gal", "Hidden spiral galaxy", "A previously uncatalogued galaxy shining through the dust."]]], "galactic-center": ["https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-reveals-milky-way-heart-home-of-monster-black-hole/", [["gc-sfr2", "Star-forming region", "Swirls of young stars where new ones are still forming."], ["gc-pn1", "Planetary nebula", "The glowing shell of a dying star."], ["gc-hh", "Herbig-Haro object", "A faint, quill-like jet from a newborn star."], ["gc-sfr3", "Buried star formation", "New stars hidden in a tangled strand of dust."]]], "lmc": ["https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-captures-oddball-stars-blinking-in-large-magellanic-cloud/", []], "fornax-a": ["https://science.nasa.gov/missions/roman-space-telescope/in-single-new-image-nasas-roman-captures-galaxy-in-flux", [["fx-core", "Dusty core", "Dust silhouetted against the bright core of NGC 1316."], ["fx-1317", "NGC 1317", "A neighbour that kept its neat spiral arms."], ["fx-dwarf", "Dwarf galaxy", "A hazy blue dwarf galaxy far in the background."], ["fx-inter", "Interacting pair", "Two background galaxies possibly heading for a merger."], ["fx-lens", "Lensed galaxy", "A foreground galaxy warping the light of a more distant one."]]], "abell3128": ["https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-reveals-cosmic-confetti-sprinkled-in-distant-galaxy-cluster/", [["ab-jelly", "Jellyfish galaxy", "A spiral trailing tendrils of stars as it plows through the cluster's hot gas."], ["ab-lens", "Gravitational lens", "An amber elliptical bending a distant galaxy into a blue arc."], ["ab-lolli", "Lollipop merger", "A smaller galaxy being shredded into a blue stream."], ["ab-ring", "Ringed bar and spiral", "A barred spiral ending in a ring, beside a clumpy spiral."], ["ab-dot", "Dot and dash", "A ring galaxy beside an edge-on spiral."], ["ab-agn", "Hidden active nucleus", "A star-like point that is really the bright core of a far more distant galaxy."]]]};
+const COLS = [['Red / cool','#ff7a6b'],['Yellow-orange','#ffb547'],['White','#e9eef7'],['Blue / hot','#7cc4ff']];
+const fmt = n => n.toLocaleString('en-US');
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('tabs').innerHTML = SC.map((s,i)=>`<button class="tab" role="tab" id="t-${s.id}" aria-selected="false" data-i="${i}"><img src="data/${s.id}-t.jpg" alt=""><span><b>${esc(s.name)}</b><small>${esc(s.short)}</small></span></button>`).join('');
+
+let SUM = {};
+const cache = {};
+let cur = -1, stop = 0, playing = false, detOn = false, flatOn = false, dwellT = 0, lastInput = 0;
+
+// ---------- three.js setup ----------
+const canvas = $('gl');
+const ren = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
+ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const cam = new THREE.PerspectiveCamera(45, 1, .01, 200);
+const TAN = Math.tan(22.5*Math.PI/180);
+
+const planeMat = new THREE.ShaderMaterial({
+  uniforms:{map:{value:null}, dep:{value:null}, amp:{value:1}},
+  vertexShader:`uniform sampler2D dep;uniform float amp;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;p.z+=texture2D(dep,uv).r*amp;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+  fragmentShader:`uniform sampler2D map;varying vec2 vUv;void main(){gl_FragColor=texture2D(map,vUv);}`
+});
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(W, H, 320, 180), planeMat);
+scene.add(plane);
+
+const starMat = new THREE.ShaderMaterial({
+  uniforms:{scale:{value:300}, det:{value:0}},
+  vertexShader:`attribute float size;attribute vec3 c1;attribute vec3 c2;uniform float scale;uniform float det;varying vec3 vC;void main(){vC=mix(c1,c2,det);vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(size*scale/-mv.z,1.5,64.);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;float a=exp(-r*5.)+.35*exp(-r*1.2);gl_FragColor=vec4(vC*a,a);}`,
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+});
+const ringMat = new THREE.ShaderMaterial({
+  uniforms:{scale:{value:300}},
+  vertexShader:`attribute float size;uniform float scale;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(size*scale/-mv.z,8.,160.);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(.78,.86,r)*(1.-smoothstep(.9,.98,r));gl_FragColor=vec4(1.,.71,.28,a);}`,
+  transparent:true, depthWrite:false
+});
+let stars = null, rings = null;
+
+function resize(){
+  const r = canvas.getBoundingClientRect();
+  ren.setSize(r.width, r.height, false);
+  cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+  starMat.uniforms.scale.value = ringMat.uniforms.scale.value = r.height / (2*TAN) / 60;
+}
+const ro = new ResizeObserver(resize); ro.observe(canvas);
+
+// camera state
+const st = {x:0, y:0, d:12, yaw:0, pit:0};
+let tw = null;
+const toWorld = (u,v) => [(u-.5)*W, (.5-v)*H];
+function fitDist(h){ const vh = H*h/2/TAN; const vw = W*h/2/TAN/cam.aspect; return Math.max(vh, Math.min(vw, vh*1.9)) * (h===1 ? 1 : 1); }
+function flyTo(u, v, h, yaw, pit, dur){
+  const [x,y] = toWorld(u,v);
+  tw = {from:{...st}, to:{x, y, d:fitDist(h)*(flatOn?1:1.02), yaw, pit}, t:0, dur:dur||3.2};
+}
+const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+
+function depthSampler(img){
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img,0,0);
+  const d = g.getImageData(0,0,c.width,c.height).data;
+  return (u,v) => { const x = Math.min(c.width-1, Math.max(0, Math.round(u*(c.width-1)))); const y = Math.min(c.height-1, Math.max(0, Math.round(v*(c.height-1)))); return d[(y*c.width+x)*4]/255; };
+}
+const texL = new THREE.TextureLoader();
+// Sharper 4096px textures on capable screens; 2048px on phones and small GPUs
+const HD = ren.capabilities.maxTextureSize >= 8192 && Math.min(screen.width, screen.height) >= 700;
+const SUF = HD ? '-hd' : '';
+const MAXSTARS = HD ? 16000 : 7000;
+const loadTex = url => new Promise((res,rej)=>texL.load(url, t=>{t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=ren.capabilities.getMaxAnisotropy();res(t)}, undefined, rej));
+const loadImg = url => new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
+
+async function getScene(i){
+  const s = SC[i];
+  if (cache[s.id]) return cache[s.id];
+  const [bg, orig, dimg, sj, gj] = await Promise.all([
+    loadTex(`data/${s.id}-bg${SUF}.jpg`), loadTex(`data/${s.id}${SUF}.jpg`), loadImg(`data/${s.id}-depth.png`),
+    fetch(`data/${s.id}-stars.json`).then(r=>r.json()).then(a=>a.slice(0,MAXSTARS)), fetch(`data/${s.id}-galaxies.json`).then(r=>r.json())]);
+  const dtex = new THREE.Texture(dimg); dtex.needsUpdate = true;
+  const samp = depthSampler(dimg);
+  const n = sj.length, pos = new Float32Array(n*3), c1 = new Float32Array(n*3), c2 = new Float32Array(n*3), sz = new Float32Array(n);
+  const cls = [[1,.48,.42],[1,.71,.28],[.95,.95,1],[.49,.77,1]];
+  let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  sj.forEach((p,k) => {
+    const [u,v,f,r,g,b] = p, [x,y] = toWorld(u,v);
+    const bright = Math.min(1, f/0.6);
+    pos[k*3] = x; pos[k*3+1] = y;
+    pos[k*3+2] = samp(u,v)*s.amp + .03 + rnd()*s.spread*(.25+.75*bright);
+    const boost = .16 + 1.1*Math.pow(bright,.8);
+    c1[k*3] = r/255*boost; c1[k*3+1] = g/255*boost; c1[k*3+2] = b/255*boost;
+    const br = (b+3)/(r+3), ci = br<.75?0:br<.95?1:br<1.15?2:3;
+    c2.set(cls[ci].map(z=>z*(.35+.9*bright)), k*3);
+    sz[k] = .7 + 3*Math.sqrt(bright);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('c1', new THREE.BufferAttribute(c1,3));
+  geo.setAttribute('c2', new THREE.BufferAttribute(c2,3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sz,1));
+  let rg = null;
+  if (gj.length){
+    const gp = new Float32Array(gj.length*3), gs = new Float32Array(gj.length);
+    gj.forEach((g,k)=>{const [x,y]=toWorld(g[0],g[1]); gp.set([x,y,samp(g[0],g[1])*s.amp+.06],k*3); gs[k]=Math.max(3,g[2]/2512*W*60*1.3);});
+    rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.BufferAttribute(gp,3));
+    rg.setAttribute('size', new THREE.BufferAttribute(gs,1));
+  }
+  return cache[s.id] = {bg, orig, dtex, geo, rg, samp, nGal:gj.length};
+}
+
+async function show(i, keepHash){
+  if (i === cur) return;
+  cur = i; stop = 0; const s = SC[i];
+  document.querySelectorAll('.tab').forEach((t,k)=>t.setAttribute('aria-selected', k===i));
+  $('t-'+s.id).scrollIntoView({block:'nearest', inline:'nearest'});
+  if (!keepHash && location.hash !== '#'+s.id) history.replaceState(null, '', '#'+s.id);
+  $('load').style.opacity = 1; $('load').textContent = 'Loading ' + s.name + '…';
+  renderReadout(); renderCmp(); renderShare();
+  let d;
+  try { d = await getScene(i); } catch(e){ $('load').textContent = 'Could not load this scene. Try reloading the page.'; return; }
+  if (cur !== i) return;
+  planeMat.uniforms.map.value = flatOn ? d.orig : d.bg;
+  planeMat.uniforms.dep.value = d.dtex;
+  planeMat.uniforms.amp.value = flatOn ? 0 : s.amp;
+  if (stars) scene.remove(stars);
+  if (rings) scene.remove(rings);
+  stars = new THREE.Points(d.geo, starMat); stars.visible = !flatOn; scene.add(stars);
+  rings = d.rg ? new THREE.Points(d.rg, ringMat) : null;
+  if (rings){ rings.visible = detOn && !flatOn; scene.add(rings); }
+  $('load').style.opacity = 0; closeInfo();
+  st.x = 0; st.y = 0; st.d = fitDist(1)*1.6; st.yaw = .5; st.pit = .35;
+  go(0, 2.6);
+  buildMarks();
+}
+
+let capMin = false;
+$('cap').addEventListener('click', e=>{ if (!e.target.closest('#capMn')) return; capMin = !capMin; $('cap').classList.toggle('min', capMin); const b = $('capMn'); b.textContent = capMin ? '+' : '–'; b.setAttribute('aria-label', capMin ? 'Show the description' : 'Hide the description'); });
+function go(k, dur){
+  const s = SC[cur]; stop = (k + s.stops.length) % s.stops.length;
+  const p = s.stops[stop];
+  const yaw = stop ? (stop%2 ? .32 : -.32) : 0, pit = stop ? .28 : .08;
+  flyTo(p[0], p[1], stop ? p[2] : .9, flatOn?0:yaw, flatOn?0:pit, dur);
+  dwellT = 0;
+  $('cap').innerHTML = `<button class="mn" id="capMn" aria-label="${capMin ? 'Show the description' : 'Hide the description'}">${capMin ? '+' : '–'}</button><div class="k">${esc(s.name)} · stop ${stop+1} of ${s.stops.length}</div><h2>${esc(p[3])}</h2><p>${esc(p[4])}</p>`;
+  $('cap').classList.toggle('min', capMin);
+}
+
+let marks = [];
+function buildMarks(){
+  const s = SC[cur];
+  const list = AREAS[s.id].filter(a=>a[6] <= 1);
+  $('marks').innerHTML = list.map((a,k)=>`<button class="pill" data-k="${k}" aria-label="${esc(a[2])}: ${esc(a[3])}">${a[7] ? `<i>${a[7]}</i>` : '<i class="d"></i>'}<span>${esc(a[2])}</span></button>`).join('');
+  marks = [...$('marks').children].map((el,k)=>({el, a:list[k], w:0}));
+  marks.forEach(m=>{ m.w = m.el.offsetWidth || (m.a[2].length*7.5+50); m.el.style.display='none'; });
+}
+const tmpV = new THREE.Vector3();
+function placeMarks(){
+  if (cur < 0 || !marks.length) return;
+  const s = SC[cur], d = cache[s.id]; if (!d) return;
+  const r = canvas.getBoundingClientRect(), z = st.d / fitDist(1);
+  const cand = [];
+  for (const m of marks){
+    const a = m.a; const [x,y] = toWorld(a[0],a[1]);
+    tmpV.set(x, y, flatOn ? 0 : d.samp(a[0],a[1])*s.amp).project(cam);
+    const sx = (tmpV.x+1)/2*r.width, sy = (1-tmpV.y)/2*r.height;
+    m.sx = sx; m.sy = sy;
+    m.on = tmpV.z < 1 && sx > 8 && sx < r.width-8 && sy > 8 && sy < r.height-60;
+    m.full = m.on && z < a[6];
+    m.cd = Math.hypot(sx-r.width/2, sy-r.height/2);
+    if (m.on) cand.push(m);
+  }
+  // named labels first (closest to centre wins), then numbered dots, never overlapping, at most 4 names
+  cand.sort((p,q)=> (q.full-p.full) || (p.cd-q.cd));
+  const boxes = []; let names = 0;
+  for (const m of marks) m.show = 0;
+  for (const m of cand){
+    const asName = m.full && names < 4;
+    if (!asName && !m.a[7]) continue;
+    const w = asName ? m.w : 34, bx = [m.sx-17, m.sy-17, m.sx-17+w, m.sy+17];
+    if (boxes.some(b=>bx[0]<b[2]+6 && bx[2]>b[0]-6 && bx[1]<b[3]+4 && bx[3]>b[1]-4)) continue;
+    boxes.push(bx); m.show = asName ? 2 : 1; if (asName) names++;
+  }
+  for (const m of marks){
+    if (!m.show){ m.el.style.display='none'; continue; }
+    m.el.style.display='flex';
+    m.el.style.left = m.sx+'px'; m.el.style.top = m.sy+'px';
+    const lab = m.el.lastChild; lab.style.display = m.show===2 ? '' : 'none';
+    m.el.style.padding = m.show===2 ? '' : '3px';
+    m.el.style.borderColor = m.a[7] && m.a[7]===stop ? 'var(--ink)' : '';
+  }
+}
+function openInfo(a){
+  const nasa = CU[SC[cur].id][0];
+  $('infoB').innerHTML = `<div class="k">${esc(a[3])}</div><h3>${esc(a[2])}</h3>` +
+    (a[8] ? `<img src="data/cu/${esc(a[8])}.jpg" alt="NASA close-up of ${esc(a[2])}"><div class="cr">NASA close-up · NASA, STScI, Caltech/IPAC</div>` : '') +
+    `<p>${esc(a[4])}</p><div class="lk">${a[8] ? `<a href="${esc(nasa)}" target="_blank" rel="noopener">NASA's feature ↗</a>` : ''}<a href="${esc(a[5])}" target="_blank" rel="noopener">Wikipedia ↗</a></div>`;
+  $('info').classList.add('open'); $('dome').classList.add('inf'); $('info').scrollTop = 0;
+}
+function closeInfo(){ $('info').classList.remove('open'); $('dome').classList.remove('inf'); }
+$('infoX').onclick = closeInfo;
+
+// ---------- loop ----------
+let last = performance.now();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now){
+  const dt = Math.min(.25, (now-last)/1000); last = now;
+  if (tw){
+    tw.t += dt / (reduce ? .01 : tw.dur);
+    const e = ease(Math.min(1, tw.t)), f = tw.from, t = tw.to;
+    // arc out a little mid-flight for a fly-through feel
+    const lift = Math.sin(Math.PI*Math.min(1,tw.t)) * Math.min(4, Math.hypot(t.x-f.x, t.y-f.y)*.35);
+    st.x = f.x+(t.x-f.x)*e; st.y = f.y+(t.y-f.y)*e; st.d = f.d+(t.d-f.d)*e + lift;
+    st.yaw = f.yaw+(t.yaw-f.yaw)*e; st.pit = f.pit+(t.pit-f.pit)*e;
+    if (tw.t >= 1) tw = null;
+  } else if (!reduce && !flatOn && now - lastInput > 1500){
+    st.yaw += Math.sin(now/2600)*dt*.025;
+  }
+  if (playing && !tw){ dwellT += dt; if (dwellT > 6.5) go(stop+1); }
+  const cp = Math.cos(st.pit);
+  cam.position.set(st.x + st.d*cp*Math.sin(st.yaw), st.y - st.d*Math.sin(st.pit), st.d*cp*Math.cos(st.yaw) + .4);
+  cam.lookAt(st.x, st.y, .4);
+  ren.render(scene, cam);
+  placeMarks();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- input ----------
+const ptrs = new Map(); let pinch0 = 0, d0 = 0, mid0 = null;
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+function userInput(){ lastInput = performance.now(); tw = null; if (playing) setPlay(false); }
+let toastT = 0;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 1400); }
+const zoomBy = f => { st.d = Math.max(.6, Math.min(30, st.d*f)); };
+canvas.addEventListener('pointerdown', e=>{
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY, b:e.button, sh:e.shiftKey, t:e.pointerType});
+  if (e.pointerType !== 'touch') canvas.setPointerCapture(e.pointerId);
+  if (ptrs.size===2){ const [a,b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x-b.x, a.y-b.y); d0 = st.d; mid0 = {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
+});
+canvas.addEventListener('pointermove', e=>{
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX-p.x, dy = e.clientY-p.y; p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 2){
+    // two fingers: pinch to zoom, move together to tilt
+    userInput(); const [a,b] = [...ptrs.values()]; const dd = Math.hypot(a.x-b.x, a.y-b.y);
+    if (pinch0) st.d = Math.max(.6, Math.min(30, d0*pinch0/dd));
+    const m = {x:(a.x+b.x)/2, y:(a.y+b.y)/2};
+    if (mid0){ st.yaw = Math.max(-1, Math.min(1, st.yaw - (m.x-mid0.x)*.004)); st.pit = Math.max(-.9, Math.min(.9, st.pit - (m.y-mid0.y)*.004)); }
+    mid0 = m; return;
+  }
+  if (p.t === 'touch'){
+    // one finger: vertical swipes scroll the page; sideways swipes turn the view
+    if (Math.abs(dx) > Math.abs(dy)){ userInput(); st.yaw = Math.max(-1, Math.min(1, st.yaw - dx*.005)); }
+    return;
+  }
+  userInput();
+  const h = canvas.clientHeight;
+  if (p.b === 2 || p.sh || flatOn){ const k = st.d*2*TAN/h; st.x -= dx*k; st.y += dy*k; st.x = Math.max(-W/2, Math.min(W/2, st.x)); st.y = Math.max(-H/2, Math.min(H/2, st.y)); }
+  else { st.yaw = Math.max(-1, Math.min(1, st.yaw - dx*.005)); st.pit = Math.max(-.9, Math.min(.9, st.pit - dy*.005)); }
+});
+const endP = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2){ pinch0 = 0; mid0 = null; } };
+canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', endP);
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+// Plain scrolling moves the page. Zoom needs Ctrl/Cmd, which trackpad pinches also send.
+canvas.addEventListener('wheel', e=>{
+  if (!(e.ctrlKey || e.metaKey)){ if (Math.abs(e.deltaY) > 4) toast(/Mac/.test(navigator.platform) ? 'Hold ⌘ and scroll, or pinch, to zoom' : 'Hold Ctrl and scroll to zoom'); return; }
+  e.preventDefault(); userInput(); zoomBy(Math.exp(e.deltaY*(e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) < 50 ? .01 : .0012)));
+}, {passive:false});
+// Safari trackpad pinch
+let gs = 1;
+canvas.addEventListener('gesturestart', e=>{ e.preventDefault(); gs = 1; });
+canvas.addEventListener('gesturechange', e=>{ e.preventDefault(); userInput(); zoomBy(gs/e.scale); gs = e.scale; });
+if (TOUCH) $('hint').textContent = 'Swipe sideways to turn · pinch to zoom · two fingers to tilt · tap a name for more';
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+canvas.addEventListener('dblclick', e=>{
+  const r = canvas.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ndc, cam); const hit = ray.intersectObject(plane)[0]; if (!hit) return;
+  userInput(); const u = hit.point.x/W+.5, v = .5-hit.point.y/H;
+  flyTo(u, v, Math.max(.08, st.d/fitDist(1)*.45), st.yaw, st.pit, 1.8);
+});
+$('marks').addEventListener('click', e=>{ const b = e.target.closest('.pill'); if (!b) return; const a = marks[+b.dataset.k].a; setPlay(false); openInfo(a);
+  if (a[7]) go(a[7]); else { userInput(); flyTo(a[0], a[1], Math.max(.1, a[6]*.6), st.yaw, st.pit, 2); } });
+$('tabs').addEventListener('click', e=>{ const b = e.target.closest('.tab'); if (b) show(+b.dataset.i); });
+$('tabs').addEventListener('keydown', e=>{ if (e.key==='ArrowRight'||e.key==='ArrowLeft'){ e.preventDefault(); const n=(cur+(e.key==='ArrowRight'?1:-1)+SC.length)%SC.length; show(n); $('t-'+SC[n].id).focus(); } });
+function setPlay(on){ playing = on; $('play').textContent = on ? '❚❚ Pause' : '▶ Play tour'; if (on){ dwellT = 0; go(stop === 0 && !tw ? 1 : stop+1); } }
+$('play').onclick = () => setPlay(!playing);
+$('prev').onclick = () => { setPlay(false); go(stop-1); };
+$('next').onclick = () => { setPlay(false); go(stop+1); };
+$('det').onclick = () => { detOn = !detOn; $('det').setAttribute('aria-pressed', detOn); starMat.uniforms.det.value = detOn ? 1 : 0; if (rings) rings.visible = detOn && !flatOn; renderReadout(); };
+$('flat').onclick = () => {
+  flatOn = !flatOn; $('flat').setAttribute('aria-pressed', flatOn);
+  const d = cache[SC[cur].id]; if (!d) return;
+  planeMat.uniforms.map.value = flatOn ? d.orig : d.bg; planeMat.uniforms.amp.value = flatOn ? 0 : SC[cur].amp;
+  stars.visible = !flatOn; if (rings) rings.visible = detOn && !flatOn;
+  go(stop, 1.4);
+};
+addEventListener('keydown', e=>{ if (e.target.closest('input,textarea') || $('dlg').classList.contains('open')) return; if (e.key===' ' && e.target===document.body){ e.preventDefault(); setPlay(!playing); } });
+
+// ---------- readouts ----------
+function renderReadout(){
+  const s = SC[cur], m = SUM[s.id];
+  $('rTitle').textContent = s.name; $('rSub').textContent = s.sub;
+  $('rFacts').innerHTML = s.facts.map(f=>`<div class="fact"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
+  $('rObjs').innerHTML = Object.entries(s.objs).map(([k,v])=>`<div class="obj"><b>${esc(k)}</b><p>${esc(v)}</p></div>`).join('');
+  renderCU();
+  if (!m) return;
+  const maxP = Math.max(...Object.values(SUM).map(x=>x.points));
+  const rows = [['Point sources', m.points, m.points/maxP, fmt(m.points), 'var(--ice)'],
+    ['Red/orange gas', m.red_gas, m.red_gas/60, m.red_gas+'%', 'var(--red)'],
+    ['Blue gas', m.blue_gas, m.blue_gas/60, m.blue_gas+'%', '#7cc4ff']];
+  if (s.id === 'abell3128') rows.push(['Big galaxies flagged', m.extended, m.extended/40, fmt(m.extended), 'var(--gold)']);
+  $('mStats').innerHTML = rows.map(r=>`<div class="row"><span>${r[0]}</span><div class="track"><div class="fill" style="width:${Math.max(1.5,Math.min(100,r[2]*100)).toFixed(1)}%;background:${r[4]}"></div></div><span class="v">${r[3]}</span></div>`).join('')
+    + `<p class="note">Gas figures are the share of the frame covered by clearly coloured glowing gas. ${s.id==='abell3128' ? 'Turn on Detections to see the flagged galaxies circled in gold.' : 'Turn on Detections to colour every star by its class.'}</p>`;
+  const tot = Object.values(m.colour_mix).reduce((a,b)=>a+b,0);
+  $('mStack').innerHTML = COLS.map(([k,c])=>`<div style="width:${(m.colour_mix[k]/tot*100).toFixed(2)}%;background:${c}" title="${k}"></div>`).join('');
+  $('mLeg').innerHTML = COLS.map(([k,c])=>`<span><i style="background:${c}"></i>${k} ${Math.round(m.colour_mix[k]/tot*100)}%</span>`).join('');
+}
+function renderCU(){
+  const s = SC[cur], [url, list] = CU[s.id];
+  const located = {}; AREAS[s.id].forEach(a=>{ if (a[8]) located[a[8]] = a; });
+  $('cuT').textContent = 'NASA\'s close-ups of ' + s.name;
+  $('cuLink').href = url;
+  $('cuSub').textContent = list.length ? 'Zoomed-in views NASA picked out of the full-resolution image. Gold links fly you to the spot in 3D.' : '';
+  $('cug').innerHTML = list.length ? list.map(([id,t,c])=>{
+    const inner = `<img src="data/cu/${id}.jpg" alt="${esc(t)}" loading="lazy"><div class="b"><b>${esc(t)}</b><p>${esc(c)}</p>`;
+    return located[id] ? `<button class="cuc" data-cu="${id}">${inner}<span class="act">Fly to it in 3D →</span></div></button>`
+                       : `<a class="cuc" href="${esc(url)}" target="_blank" rel="noopener">${inner}<span class="act ext">See it on NASA's page ↗</span></div></a>`;
+  }).join('') : `<div class="cuempty">NASA hasn't published close-ups for this image yet. <a href="${esc(url)}">Read NASA's feature ↗</a></div>`;
+}
+$('cug').addEventListener('click', e=>{
+  const b = e.target.closest('button.cuc'); if (!b) return;
+  const a = AREAS[SC[cur].id].find(x=>x[8]===b.dataset.cu); if (!a) return;
+  $('dome').scrollIntoView({behavior: reduce?'auto':'smooth'});
+  setPlay(false); openInfo(a);
+  if (a[7]) go(a[7]); else { userInput(); flyTo(a[0], a[1], Math.max(.1, a[6]*.6), .25, .25, 2.4); }
+});
+if (matchMedia('(prefers-reduced-motion: reduce)').matches){ const v = $('betaV'); v.removeAttribute('autoplay'); v.pause(); }
+function renderCmp(){
+  if (!Object.keys(SUM).length) return;
+  const maxP = Math.max(...Object.values(SUM).map(x=>x.points));
+  $('cmp').innerHTML = `<tr><th>Scene</th><th class="n" style="text-align:right">Point sources</th><th style="width:30%">Relative crowding</th><th class="n" style="text-align:right">Glowing gas</th><th class="n" style="text-align:right">Hot-star share</th></tr>` +
+    SC.map((s,i)=>{ const m = SUM[s.id]; const tot = Object.values(m.colour_mix).reduce((a,b)=>a+b,0);
+      return `<tr class="${i===cur?'on':''}" data-i="${i}" style="cursor:pointer"><td><b>${esc(s.name)}</b></td><td class="n">${fmt(m.points)}</td><td><div class="mini" style="width:${(m.points/maxP*100).toFixed(1)}%"></div></td><td class="n">${(m.red_gas+m.blue_gas).toFixed(1)}%</td><td class="n">${Math.round(m.colour_mix['Blue / hot']/tot*100)}%</td></tr>`; }).join('');
+}
+$('cmp').addEventListener('click', e=>{ const tr = e.target.closest('tr[data-i]'); if (tr){ show(+tr.dataset.i); $('dome').scrollIntoView({behavior: reduce?'auto':'smooth'}); } });
+
+function pageUrl(){ return SHARE_URL ? SHARE_URL + '#' + SC[cur].id : ''; }
+function renderShare(){
+  const s = SC[cur], u = pageUrl();
+  const text = `Fly through ${s.name} in 3D, from the first images of NASA's Roman Space Telescope 🔭`;
+  if (!u){ $('srow').innerHTML = `<button class="btn" id="cpy">Copy share text</button>`; $('sNote').textContent = 'Social buttons appear once this page has a public link. Until then, copy the text and add the link from the Share menu.'; }
+  else {
+    const e = encodeURIComponent;
+    $('srow').innerHTML = `<button class="btn" id="cpy">Copy link</button>
+      <a href="https://twitter.com/intent/tweet?text=${e(text)}&url=${e(u)}">Post on X</a>
+      <a href="https://www.facebook.com/sharer/sharer.php?u=${e(u)}">Facebook</a>
+      <a href="https://www.linkedin.com/sharing/share-offsite/?url=${e(u)}">LinkedIn</a>
+      <a href="https://www.reddit.com/submit?url=${e(u)}&title=${e(text)}">Reddit</a>`;
+    $('sNote').textContent = 'Links open the scene you are viewing now: ' + s.name + '.';
+  }
+  $('cpy').onclick = async () => { try { await navigator.clipboard.writeText(u ? u : text); $('sNote').textContent = 'Copied.'; } catch(err){ $('sNote').textContent = (u||text); } };
+}
+
+// ---------- snapshot ----------
+let fmtSel = 'pt', snapBlob = null;
+function wrapText(g, t, x, y, maxW, lh){ const w = t.split(' '); let line = ''; for (const word of w){ const tt = line ? line+' '+word : word; if (g.measureText(tt).width > maxW && line){ g.fillText(line, x, y); y += lh; line = word; } else line = tt; } g.fillText(line, x, y); return y + lh; }
+function makeSnap(){
+  ren.render(scene, cam);
+  const dims = {sq:[1080,1080], pt:[1080,1350], ls:[1200,675]}[fmtSel];
+  const [cw, ch] = dims, band = fmtSel==='ls' ? 0 : Math.round(ch*.26);
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d');
+  g.fillStyle = '#05070d'; g.fillRect(0,0,cw,ch);
+  const ih = ch - band, sw = canvas.width, sh = canvas.height, sc = Math.max(cw/sw, ih/sh);
+  g.drawImage(canvas, (cw - sw*sc)/2, (ih - sh*sc)/2, sw*sc, sh*sc);
+  const s = SC[cur], p = s.stops[stop];
+  if (fmtSel === 'ls'){
+    const gr = g.createLinearGradient(0, ch*.55, 0, ch); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,.85)'); g.fillStyle = gr; g.fillRect(0, ch*.55, cw, ch*.45);
+    g.fillStyle = '#ffb547'; g.font = '600 22px Inter,sans-serif'; g.fillText(s.name.toUpperCase() === s.name ? s.name : s.name, 40, ch-96);
+    g.fillStyle = '#fff'; g.font = '800 44px Archivo,sans-serif'; g.fillText(p[3], 40, ch-50);
+    g.fillStyle = '#9aa7bd'; g.font = '500 18px Inter,sans-serif'; g.fillText('Image: ' + CREDIT + ' · Roman Space Telescope first images · 3D view', 40, ch-20);
+  } else {
+    g.fillStyle = '#05070d'; g.fillRect(0, ih, cw, band);
+    g.fillStyle = '#ffb547'; g.fillRect(0, ih, cw, 4);
+    let y = ih + 62;
+    g.fillStyle = '#ffb547'; g.font = '600 26px Inter,sans-serif'; g.fillText(s.name, 56, y); y += 58;
+    g.fillStyle = '#ffffff'; g.font = '800 52px Archivo,sans-serif'; y = wrapText(g, p[3], 56, y, cw-112, 58);
+    g.fillStyle = '#cfd7e6'; g.font = '400 26px Inter,sans-serif'; y = wrapText(g, p[4], 56, y-6, cw-112, 34);
+    g.fillStyle = '#9aa7bd'; g.font = '500 20px Inter,sans-serif'; g.fillText('Image: ' + CREDIT + ' · NASA Roman Space Telescope first images · 3D view', 56, ch-30);
+  }
+  c.toBlob(b=>{ snapBlob = b; const u = URL.createObjectURL(b); $('snapImg').src = u; if (!IN_CLAUDE){ $('dlImg').href = u; $('dlImg').download = 'roman-' + SC[cur].id + '.png'; $('dlImg').style.display = 'inline-flex'; } }, 'image/png');
+}
+$('snap').onclick = () => { $('copyMsg').textContent = ''; makeSnap(); $('dlg').classList.add('open'); $('closeDlg').focus(); };
+document.querySelectorAll('.fmt .btn').forEach(b=>b.onclick = () => { fmtSel = b.dataset.f; document.querySelectorAll('.fmt .btn').forEach(x=>x.setAttribute('aria-pressed', x===b)); makeSnap(); });
+$('closeDlg').onclick = () => { $('dlg').classList.remove('open'); $('snap').focus(); };
+$('dlg').addEventListener('click', e=>{ if (e.target === $('dlg')) $('closeDlg').onclick(); });
+addEventListener('keydown', e=>{ if (e.key!=='Escape') return; if ($('dlg').classList.contains('open')) $('closeDlg').onclick(); else closeInfo(); });
+$('copyImg').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({'image/png': snapBlob})]); $('copyMsg').textContent = 'Copied. Paste it into your post.'; } catch(err){ $('copyMsg').textContent = 'Copying isn\'t allowed here. Right-click or press and hold the image to save it.'; } };
+
+// ---------- start ----------
+function fromHash(){ const k = SC.findIndex(s=>'#'+s.id === location.hash); return k < 0 ? 0 : k; }
+addEventListener('hashchange', ()=>show(fromHash(), true));
+fetch('data/summary.json').then(r=>r.json()).then(j=>{ SUM = j; if (cur >= 0){ renderReadout(); renderCmp(); } }).catch(()=>{});
+resize();
+show(fromHash(), true);
+}
+</script>
+</body>
+</html>

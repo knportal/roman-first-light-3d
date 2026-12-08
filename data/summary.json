@@ -1,0 +1,74 @@
+{
+ "carina": {
+  "points": 144990,
+  "colour_mix": {
+   "Red / cool": 44666,
+   "Yellow-orange": 37869,
+   "White": 31481,
+   "Blue / hot": 30974
+  },
+  "extended": 0,
+  "red_gas": 24.8,
+  "blue_gas": 19.1
+ },
+ "orion": {
+  "points": 30534,
+  "colour_mix": {
+   "Red / cool": 16387,
+   "Yellow-orange": 8715,
+   "White": 4039,
+   "Blue / hot": 1393
+  },
+  "extended": 0,
+  "red_gas": 12.1,
+  "blue_gas": 8.3
+ },
+ "galactic-center": {
+  "points": 129667,
+  "colour_mix": {
+   "Red / cool": 81710,
+   "Yellow-orange": 22457,
+   "White": 16096,
+   "Blue / hot": 9404
+  },
+  "extended": 0,
+  "red_gas": 50.4,
+  "blue_gas": 5.6
+ },
+ "lmc": {
+  "points": 166846,
+  "colour_mix": {
+   "Red / cool": 11904,
+   "Yellow-orange": 64629,
+   "White": 62700,
+   "Blue / hot": 27613
+  },
+  "extended": 0,
+  "red_gas": 0.3,
+  "blue_gas": 0.7
+ },
+ "fornax-a": {
+  "points": 149912,
+  "colour_mix": {
+   "Red / cool": 15888,
+   "Yellow-orange": 46612,
+   "White": 76896,
+   "Blue / hot": 10516
+  },
+  "extended": 0,
+  "red_gas": 0.2,
+  "blue_gas": 0.1
+ },
+ "abell3128": {
+  "points": 73795,
+  "colour_mix": {
+   "Red / cool": 7372,
+   "Yellow-orange": 16418,
+   "White": 35253,
+   "Blue / hot": 14752
+  },
+  "extended": 30,
+  "red_gas": 0.0,
+  "blue_gas": 0.7
+ }
+}
