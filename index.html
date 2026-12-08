@@ -72,6 +72,8 @@ header p{margin:10px 0 0;color:var(--dim);max-width:64ch}
 .dome canvas{touch-action:pan-y}
 .key{position:absolute;left:max(2vw,12px);top:12px;display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-radius:10px;background:rgba(8,11,19,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);font-size:13px;color:#dfe6f2}
 .key[hidden]{display:none}
+.key .kc{display:flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer;min-height:24px}.key .kc input{accent-color:var(--gold);margin:0}.key .kc em{font-style:normal;color:var(--dim)}
+.key .kb{margin-top:4px;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #2b3650;background:rgba(12,17,28,.9);color:var(--ice);font:600 12px Inter,sans-serif;cursor:pointer;align-self:flex-start}
 #cmarks .cm{position:absolute;display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:#cfefff;font:600 12px Inter,sans-serif;white-space:nowrap;transform:translate(-7px,-50%)}
 #cmarks .cm i{width:14px;height:14px;border-radius:50%;border:2px solid #6fd3ff;box-shadow:0 0 0 1px rgba(0,0,0,.6);flex:none}
 #cmarks .cm span{padding:3px 8px;border-radius:10px;background:rgba(5,7,13,.78);border:1px solid rgba(111,211,255,.5)}
@@ -568,7 +570,7 @@ async function show(i, keepHash){
   stars = new THREE.Points(d.geo, starMat); stars.visible = !flatOn; scene.add(stars);
   rings = d.rg ? new THREE.Points(d.rg, ringMat) : null; setTimeout(renderKey);
   renderReadout();
-  $('catB').hidden = !d.cat; if (!d.cat){ catOn = false; $('catB').setAttribute('aria-pressed', false); } buildCat(); renderKey();
+  $('catB').hidden = !d.cat; if (!d.cat){ catOn = false; $('catB').setAttribute('aria-pressed', false); } buildCat(); buildAll(); renderKey();
   if (rings){ rings.visible = detOn && !flatOn; scene.add(rings); }
   $('load').style.opacity = 0; closeInfo();
   st.x = 0; st.y = 0; st.d = fitDist(1)*1.6; st.yaw = .5; st.pit = .35;
@@ -730,6 +732,66 @@ $('play').onclick = () => setPlay(!playing);
 $('prev').onclick = () => { setPlay(false); go(stop-1); };
 $('next').onclick = () => { setPlay(false); go(stop+1); };
 const CATS = ['fornax-a','abell3128'];
+const CT = {G:'Galaxy',QSO:'Quasar',SN:'Supernova site',GClstr:'Galaxy cluster',GGroup:'Galaxy group',GPair:'Galaxy pair',GTrpl:'Galaxy triple','*':'Star','V*':'Variable star','*Cl':'Star cluster','':'Unclassified source'};
+const CCOL = {QSO:[.78,.61,1], SN:[1,.62,.48], '*':[.9,.9,.9], 'V*':[.9,.9,.9], '*Cl':[1,.85,.45], '':[.55,.62,.72]};
+let showAll = false, allPts = null, allFor = null;
+const CATG = [ // category, colour, which objects
+  ['Galaxies',[.44,.83,1], o=>['G','GClstr','GGroup','GPair','GTrpl'].includes(o[3])],
+  ['Quasars',[.78,.61,1], o=>o[3]==='QSO'],
+  ['Supernova sites',[1,.62,.48], o=>o[3]==='SN'],
+  ['Star clusters',[1,.85,.45], o=>o[3]==='*Cl'],
+  ['X-ray sources',[.45,1,.75], o=>o[3]==='' && /^(2CXO|CXOU|CXO|IXO|2XMM|RBS)/.test(o[2])],
+  ['Infrared sources',[1,.55,.75], o=>o[3]==='' && /^(WISEA|SSTSL2|2MASS)/.test(o[2])],
+  ['Ultraviolet, radio & gamma',[.95,.95,.55], o=>o[3]==='' && /^(GALEX|PMN|SUMSS|3FGL)/.test(o[2])],
+  ['Stars',[.85,.85,.85], o=>o[3]==='*' || o[3]==='V*'],
+  ['Other',[.55,.62,.72], o=>true]];
+const catOf = o => CATG.findIndex(c=>c[2](o));
+const hex = c => '#' + c.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
+let catHide = new Set();
+function lb(m){ return m >= 1000 ? `light left it about ${(m/1000).toFixed(1)} billion years ago` : `light left it about ${Math.round(m/10)*10} million years ago`; }
+function describe(o){ // o = [u,v,name,type,z,lookbackMyr,refs,spectra]
+  const [,,n,t,z,m] = o, sc = SC[cur].id, red = z != null && m ? ` Redshift ${z.toFixed(3)}, so ${lb(m)}.` : '';
+  if (t==='QSO') return 'A quasar: a far-off galaxy whose central supermassive black hole is feeding and shining brightly.' + red;
+  if (t==='SN') return `An exploding star spotted here in ${n.slice(3,7)}. This marks where it appeared, not something visible today.`;
+  if (t==='*Cl') return sc==='fornax-a' ? "A catalogued star cluster, most likely one of NGC 1316's globular clusters: ancient, tightly packed balls of stars orbiting the galaxy." : 'A catalogued star cluster.';
+  if (t==='*' || t==='V*') return 'A star in our own Milky Way, in front of everything else.';
+  if (t==='GClstr' || t==='GGroup') return 'A catalogued grouping of galaxies.' + red;
+  if (t===''){
+    const pre = n.split(/[ _]/)[0], xr = ' Many X-ray sources in a galaxy are pairs of stars where a neutron star or black hole pulls gas off its companion.';
+    const SRC = {WISEA:'An infrared source picked up by NASA\'s WISE sky survey.', '2CXO':'An X-ray source seen by NASA\'s Chandra X-ray Observatory.'+xr, CXOU:'An X-ray source seen by NASA\'s Chandra X-ray Observatory.'+xr, CXO:'An X-ray source seen by NASA\'s Chandra X-ray Observatory.'+xr,
+      IXO:'A bright X-ray source.'+xr, '2XMM':'An X-ray source seen by ESA\'s XMM-Newton telescope.', RBS:'A bright X-ray source from the ROSAT all-sky survey.', '3FGL':'A gamma-ray source detected by NASA\'s Fermi telescope.',
+      SSTSL2:'An infrared source seen by NASA\'s Spitzer Space Telescope.', '2MASS':'An infrared source from the 2MASS all-sky survey.', GALEXMSC:'An ultraviolet source seen by NASA\'s GALEX telescope.', GALEXASC:'An ultraviolet source seen by NASA\'s GALEX telescope.',
+      WINGS:'A source from the WINGS survey of nearby galaxy clusters.', PMN:'A radio source from the Parkes-MIT-NRAO survey.', SUMSS:'A radio source from the Sydney University Molonglo Sky Survey.', LQAC:'A source listed in the Large Quasar Astrometric Catalogue.'};
+    return (SRC[pre] || 'A catalogued source picked up by a sky survey.') + " Its exact type hasn't been pinned down yet.";
+  }
+  if (z == null) return 'A galaxy catalogued here. No distance has been measured for it yet.';
+  if (sc==='fornax-a') return z < .012 ? 'A galaxy in the Fornax cluster neighbourhood, about 65 million light-years away.' : 'A background galaxy far behind Fornax A.' + red;
+  if (z >= .05 && z <= .072) return 'A member galaxy of Abell 3128.' + red;
+  return (z < .05 ? 'A foreground galaxy, closer to us than the cluster.' : 'A background galaxy far behind the cluster.') + red;
+}
+const allMat = new THREE.ShaderMaterial({
+  vertexShader:`attribute vec3 col;varying vec3 vC;void main(){vC=col;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(140./-mv.z,7.,22.);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(.55,.65,r)*(1.-smoothstep(.85,.97,r));gl_FragColor=vec4(vC,a*.9);}`,
+  transparent:true, depthWrite:false });
+function buildAll(){
+  if (allPts){ scene.remove(allPts); allPts = null; }
+  const s = SC[cur], d = cache[s.id];
+  if (!(catOn && showAll && d && d.cat && d.cat.all && !flatOn)) return;
+  const V = d.cat.all.filter(o=>!catHide.has(catOf(o)));
+  const pos2 = new Float32Array(V.length*3), col2 = new Float32Array(V.length*3);
+  V.forEach((o,k)=>{ const [x,y] = toWorld(o[0],o[1]); pos2.set([x,y,d.samp(o[0],o[1])*s.amp+.05],k*3); col2.set(CATG[catOf(o)][1],k*3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos2,3)); g.setAttribute('col', new THREE.BufferAttribute(col2,3));
+  allPts = new THREE.Points(g, allMat); scene.add(allPts); allFor = s.id;
+}
+let downXY = null;
+canvas.addEventListener('pointerdown', e=>{ downXY = [e.clientX, e.clientY]; });
+canvas.addEventListener('click', e=>{
+  if (!allPts || !downXY || Math.hypot(e.clientX-downXY[0], e.clientY-downXY[1]) > 5) return;
+  const s = SC[cur], d = cache[s.id], r = canvas.getBoundingClientRect(); let best = null, bd = 14;
+  for (const o of d.cat.all){ if (catHide.has(catOf(o))) continue; const [x,y] = toWorld(o[0],o[1]); tmpV.set(x,y,d.samp(o[0],o[1])*s.amp+.05).project(cam); if (tmpV.z>1) continue;
+    const dd = Math.hypot((tmpV.x+1)/2*r.width - (e.clientX-r.left), (1-tmpV.y)/2*r.height - (e.clientY-r.top)); if (dd < bd){ bd = dd; best = o; } }
+  if (best){ setPlay(false); openCat([best[0],best[1],best[2],CT[best[3]] || 'Other',describe(best),best[6],best[7]]); }
+});
 let catOn = false, cms = [];
 function buildCat(){
   const d = cache[SC[cur].id];
@@ -761,20 +823,25 @@ function openCat(o){
   $('info').classList.add('open'); $('dome').classList.add('inf'); $('info').scrollTop = 0;
 }
 $('cmarks').addEventListener('click', e=>{ const b = e.target.closest('.cm'); if (!b) return; const o = cms[+b.dataset.k].o; setPlay(false); openCat(o); userInput(); flyTo(o[0], o[1], Math.max(.08, Math.min(.25, st.d/fitDist(1))), st.yaw, st.pit, 1.6); });
-$('catB').onclick = () => { catOn = !catOn; $('catB').setAttribute('aria-pressed', catOn); buildCat(); renderKey(); if (catOn) toast('Zoom in to see names · tap a ring for details'); };
+$('key').addEventListener('change', e=>{ const c = e.target.dataset && e.target.dataset.c; if (c == null) return; const i = +c; e.target.checked ? catHide.delete(i) : catHide.add(i); buildAll(); });
+$('key').addEventListener('click', e=>{ if (!e.target.closest('#allB')) return; showAll = !showAll; buildAll(); renderKey(); if (showAll) toast('Click any ring for details'); });
+$('catB').onclick = () => { catOn = !catOn; $('catB').setAttribute('aria-pressed', catOn); buildCat(); buildAll(); renderKey(); if (catOn) toast('Zoom in to see names · tap a ring for details'); };
 function renderKey(){
   const k = $('key'), d = cache[SC[cur].id], showCat = catOn && d && d.cat;
   k.hidden = !(detOn || showCat) || flatOn; if (k.hidden) return;
   k.innerHTML = (detOn ? '<b>Star types</b>' + COLS.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('') +
     (rings ? '<span><i class="ring"></i>Galaxy found by the detector</span>' : '') : '') +
-    (showCat ? '<b>Catalogued objects (NED)</b><span><i class="ring" style="border-color:#6fd3ff"></i>Galaxy or cluster</span><span><i class="ring" style="border-color:#c79bff"></i>Quasar</span><span><i class="ring" style="border-color:#ff9d7a"></i>Supernova site</span>' : '');
+    (showCat ? '<b>Catalogued objects (NED)</b>' + (!showAll ? '<span><i class="ring" style="border-color:#6fd3ff"></i>Galaxy or cluster</span><span><i class="ring" style="border-color:#c79bff"></i>Quasar</span><span><i class="ring" style="border-color:#ff9d7a"></i>Supernova site</span>' :
+      CATG.map((c,i)=>{ const n = d.cat.all.filter(o=>catOf(o)===i).length; return n ? `<label class="kc"><input type="checkbox" data-c="${i}" ${catHide.has(i)?'':'checked'}><i class="ring" style="border-color:${hex(c[1])}"></i>${c[0]} <em>${fmt(n)}</em></label>` : ''; }).join('')) +
+
+      `<button class="kb" id="allB">${showAll ? 'Show best-studied only' : 'Show all ' + fmt(d.cat.all.length)}</button>` : '');
 }
 $('det').onclick = () => { detOn = !detOn; $('det').setAttribute('aria-pressed', detOn); starMat.uniforms.det.value = detOn ? 1 : 0; if (rings) rings.visible = detOn && !flatOn; renderReadout(); renderKey(); };
 $('flat').onclick = () => {
   flatOn = !flatOn; $('flat').setAttribute('aria-pressed', flatOn);
   const d = cache[SC[cur].id]; if (!d) return;
   planeMat.uniforms.map.value = flatOn ? d.orig : d.bg; planeMat.uniforms.amp.value = flatOn ? 0 : SC[cur].amp;
-  stars.visible = !flatOn; if (rings) rings.visible = detOn && !flatOn; renderKey(); buildCat();
+  stars.visible = !flatOn; if (rings) rings.visible = detOn && !flatOn; renderKey(); buildCat(); buildAll();
   go(stop, 1.4);
 };
 addEventListener('keydown', e=>{ if (e.target.closest('input,textarea') || $('dlg').classList.contains('open')) return; if (e.key===' ' && e.target===document.body){ e.preventDefault(); setPlay(!playing); } });
@@ -796,8 +863,9 @@ function renderReadout(){
     + `<p class="note">Gas figures are the share of the frame covered by clearly coloured glowing gas. ${s.id==='abell3128' ? 'Turn on Star types to see these galaxies circled in gold.' : 'Turn on Star types to colour every star by its type.'}</p>`;
   const dc = cache[s.id] && cache[s.id].cat;
   if (dc){
-    const parts = Object.entries(dc.counts).filter(([k])=>k!=='Other').slice(0,4).map(([k,v])=>`${fmt(v)} ${v>1 ? ({Galaxy:'galaxies',Supernova:'supernovae',Quasar:'quasars','Galaxy cluster':'galaxy clusters','Galaxy group':'galaxy groups',Star:'stars'}[k] || k.toLowerCase()) : k.toLowerCase()}`).join(', ');
-    $('mStats').insertAdjacentHTML('beforeend', `<div class="row"><span>Catalogued in NED</span><div class="track"><div class="fill" style="width:100%;background:#6fd3ff"></div></div><span class="v">${fmt(dc.total)}</span></div><p class="note">Objects astronomers have already catalogued in this frame, from NASA/IPAC's NED database: ${parts}. Turn on Catalogued objects to see the best-studied ones.</p>`);
+    const cc = {}; (dc.all||[]).forEach(o=>{ const k = CT[o[3]] || 'Other'; cc[k] = (cc[k]||0)+1; });
+    const parts = Object.entries(cc).filter(([k])=>!['Other','Unclassified source'].includes(k)).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>`${fmt(v)} ${v>1 ? ({Galaxy:'galaxies','Supernova site':'supernova sites',Quasar:'quasars','Galaxy cluster':'galaxy clusters','Galaxy group':'galaxy groups',Star:'stars','Star cluster':'star clusters'}[k] || k.toLowerCase()) : k.toLowerCase()}`).join(', ');
+    $('mStats').insertAdjacentHTML('beforeend', `<div class="row"><span>Catalogued in NED</span><div class="track"><div class="fill" style="width:100%;background:#6fd3ff"></div></div><span class="v">${fmt(dc.total)}</span></div><p class="note">Objects astronomers have already catalogued in this frame, from NASA/IPAC's NED database: ${parts}. Turn on Catalogued objects to see them, then Show all.</p>`);
   }
   const tot = Object.values(m.colour_mix).reduce((a,b)=>a+b,0);
   $('mStack').innerHTML = COLS.map(([k,c])=>`<div style="width:${(m.colour_mix[k]/tot*100).toFixed(2)}%;background:${c}" title="${k}"></div>`).join('');
