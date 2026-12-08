@@ -13,3 +13,13 @@ How the scenes in `data/` are made from NASA's public Roman images.
    Only use positions that are checked by eye; small matches are unreliable.
 
 Requires Python 3 with numpy, scipy, scikit-image, Pillow and opencv-python.
+
+## Catalogued objects (NED)
+
+NASA embeds sky coordinates (AVM metadata) in most release JPGs. `ned_catalog.py` reads them,
+queries NASA/IPAC's NED (TAP service, `NEDTAP.objdir`) for every catalogued object inside each
+scene's frame and projects them onto the scene. `curate_catalog.py` picks the best-studied ones,
+writes plain-English details (lookback time from redshift via astropy's Planck18 cosmology) and
+saves `data/catalog-<scene>.json`. Currently Fornax A and Abell 3128. Carina and the Milky Way
+core also carry coordinates but need SIMBAD (objects inside our galaxy); Orion and the LMC
+images carry no coordinates and would need plate solving.
