@@ -640,7 +640,7 @@ function go(k, dur){
   const yaw = stop ? (stop%2 ? .32 : -.32) : 0, pit = stop ? .28 : .08;
   flyTo(p[0], p[1], stop ? p[2] : .9, flatOn?0:yaw, flatOn?0:pit, dur);
   dwellT = 0;
-  $('cap').innerHTML = `<button class="mn" id="capMn" aria-label="${capMin ? 'Show the description' : 'Hide the description'}">${capMin ? '+' : '–'}</button><div class="k">${esc(s.name)} · stop ${stop+1} of ${s.stops.length}</div><h2>${esc(p[3])}</h2><p>${esc(p[4])}</p>`;
+  $('cap').innerHTML = `<button class="mn" id="capMn" aria-label="${capMin ? 'Show the description' : 'Hide the description'}">${capMin ? '+' : '–'}</button><div class="k">${esc(s.name)} · ${stop ? `stop ${stop} of ${s.stops.length-1}` : 'overview'}</div><h2>${esc(p[3])}</h2><p>${esc(p[4])}</p>`;
   $('cap').classList.toggle('min', capMin);
 }
 
