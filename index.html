@@ -62,13 +62,13 @@ header p{margin:10px 0 0;color:var(--dim);max-width:64ch}
 @media(max-width:600px){.where i{margin-left:0}}
 </style>
 <link rel="stylesheet" href="intro.css">
-<header>
+<header><canvas id="skyDust" aria-hidden="true"></canvas>
   <div>
     <div class="mission">NANCY GRACE ROMAN SPACE TELESCOPE</div>
     <h1>Roman’s <span>First Light</span></h1>
     <p>Fly through six infrared views of the universe, from the stellar nurseries of Carina to the distant galaxies of Abell 3128.</p>
-    <div class="actions"><button id="begin">Explore in 3D ↓</button><button id="watch">▶ Watch film · 0:24</button></div>
-    <div class="hlinks">
+    <div class="actions"><button id="launchRide">Start your journey · 2 min →</button><button id="watch">▶ Watch film · 0:24</button></div>
+    <button id="begin">Explore in 3D ↓</button> <button id="ambience" aria-pressed="false">♫ Sound off</button><div class="hlinks">
       <a class="zoomlink" href="/scale">Cosmic Zoom ↗</a>
       <form class="bdf" id="bdf" action="/scale"><label for="bdy">✦ Your light-birthday star:</label><input id="bdy" type="number" inputmode="numeric" min="1900" placeholder="Year" required><button>Find</button></form>
     </div>
@@ -1077,5 +1077,26 @@ show(fromHash(), true);
 }
 </script>
 <script src="roman3d.js"></script>
+<dialog id="ride" aria-label="Guided journey through six Roman fields">
+  <div id="panorama" aria-hidden="true"></div>
+  <div class="rideTop"><span class="mission">ROMAN / FIRST LIGHT</span><button id="leaveRide">Close ×</button></div>
+  <div class="rideInfo">
+    <div class="mission" id="distance"></div>
+    <h2 id="destination"></h2>
+    <p id="transcript"></p>
+    <button id="dive">Explore here in 3D →</button>
+  </div>
+  <div class="rideDeck">
+    <div id="chapters" aria-label="Destinations"></div>
+    <div class="rideKeys">
+      <button id="backRide" aria-label="Previous destination">←</button>
+      <button id="runRide">Pause</button>
+      <button id="nextRide" aria-label="Next destination">→</button>
+      <time id="clock"></time>
+      <button id="voiceRide">Voice on</button><button id="musicRide">Music on</button>
+    </div>
+    <small>Simulated camera motion · Images by NASA, STScI and Caltech/IPAC</small>
+  </div>
+</dialog>
 <script src="intro.js"></script></body>
 </html>
