@@ -1,0 +1,16 @@
+header{background:linear-gradient(90deg,#05070dfa 4%,#05070dc9 39%,#05070d18 90%),linear-gradient(0deg,#05070d,transparent 42%),url(data/carina.jpg) center 45%/cover;padding-block:clamp(42px,6vw,96px) 36px}
+header h1{font-size:clamp(52px,7vw,106px);letter-spacing:-.055em;line-height:.97;margin:20px 0}
+header h1 span{display:block;color:#ffcd8a;font:italic 1.1em/.98 Georgia,serif}
+header p{max-width:46ch;color:#e0e5ef;font-size:clamp(16px,1.4vw,20px)}
+.mission{letter-spacing:.18em;font:600 12px/1.6 monospace;color:#ffdcab}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:25px 0}
+.actions button,#enterField{background:#ffcd8a;color:#15111a;border:0;border-radius:28px;padding:12px 22px;font-weight:650}
+.actions #watch{background:#070b14ad;border:1px solid #ffffff70;color:white}
+.actions button:hover,#enterField:hover{filter:brightness(1.22)}
+#cinema{background:#080d17;color:white;width:min(920px,95vw);padding:14px;border:1px solid #394355;border-radius:18px}
+#cinema::backdrop{background:#01040be8}
+#cinema video{display:block;width:100%;max-height:62vh;background:black}
+#cinema div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0}
+#cinema form button{background:none;border:0;font-size:24px}
+#cinema small{color:var(--dim)}
+@media(max-width:600px){header{background-position:62% center}.actions button{font-size:14px;padding:11px 15px}.bdf{flex-wrap:wrap}.mission{letter-spacing:.08em}header p{text-shadow:0 1px 5px black}}

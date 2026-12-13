@@ -61,16 +61,25 @@ header p{margin:10px 0 0;color:var(--dim);max-width:64ch}
 .where:hover i{background:#ffc66e}
 @media(max-width:600px){.where i{margin-left:0}}
 </style>
+<link rel="stylesheet" href="intro.css">
 <header>
   <div>
-    <h1>Fly through Roman's <span>first light</span></h1>
-    <p>Six of the first images from NASA's Nancy Grace Roman Space Telescope, released Dec. 7, 2026, turned into explorable 3D scenes with guided tours, NASA's own close-ups and a readout of what's in each one. Plus the seventh: a star's glare switched off.</p>
-      <div class="hlinks">
-      <a class="zoomlink" href="/scale">New: Cosmic Zoom, from Earth to the edge of the universe →</a>
+    <div class="mission">NANCY GRACE ROMAN SPACE TELESCOPE</div>
+    <h1>Roman’s <span>First Light</span></h1>
+    <p>Fly through six infrared views of the universe, from the stellar nurseries of Carina to the distant galaxies of Abell 3128.</p>
+    <div class="actions"><button id="begin">Explore in 3D ↓</button><button id="watch">▶ Watch film · 0:24</button></div>
+    <div class="hlinks">
+      <a class="zoomlink" href="/scale">Cosmic Zoom ↗</a>
       <form class="bdf" id="bdf" action="/scale"><label for="bdy">✦ Your light-birthday star:</label><input id="bdy" type="number" inputmode="numeric" min="1900" placeholder="Year" required><button>Find</button></form>
     </div>
   </div>
 </header>
+<dialog id="cinema" aria-label="First Light film">
+<div><strong>Roman’s First Light</strong><form method="dialog"><button aria-label="Close film">×</button></form></div>
+<video controls playsinline preload="none" poster="data/carina.jpg" src="data/first-light.webm" aria-label="Six Roman fields with an original instrumental score"></video>
+<div><strong id="field">Carina Nebula</strong><button id="enterField">Explore this view →</button></div>
+<small>Images courtesy of NASA, STScI and Caltech/IPAC</small>
+</dialog>
 
 <style>
 .tabs{display:flex;gap:10px;padding:0 var(--gx) 16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gx)}
@@ -155,7 +164,7 @@ header p{margin:10px 0 0;color:var(--dim);max-width:64ch}
     <button class="btn" id="snap">Snapshot for social</button>
     <span class="hint" id="hint">Drag to tilt · ⌘/Ctrl + scroll or pinch to zoom · double-click to fly there · tap a name for more</span>
   </div>
-  <a class="where" id="where" href="/scale#from=carina"><b>WHERE IS THIS?</b><span id="whereT"></span><i>Zoom out to see it in the universe →</i></a>
+  <a class="where" id="scaleLink" href="/scale#from=carina"><b>WHERE IS THIS?</b><span id="whereT"></span><i>Zoom out to see it in the universe →</i></a>
 
 <p style="margin:10px var(--gx) 0;font-size:13px;color:var(--dim)">The 3D depth is an artistic reconstruction. Stars are lifted off the gas, and brighter gas sits closer. It is not the real distance to each object.</p>
 
@@ -445,7 +454,7 @@ footer{padding:28px var(--gx) 48px;color:var(--dim);font-size:13px;border-top:1p
 <script>
 // "Where is this?" strip and the light-birthday box link this page to Cosmic Zoom
 window.WHERE = {'carina':'The Carina Nebula is inside our own galaxy, about 7,500 light-years away.','orion':'The Orion Nebula is about 1,350 light-years away, close by in our galaxy.','galactic-center':'The Milky Way\u2019s core is about 26,000 light-years away, at the centre of our galaxy.','lmc':'The Large Magellanic Cloud is a separate small galaxy, about 160,000 light-years away.','fornax-a':'Fornax A is a giant galaxy about 65 million light-years away.','abell3128':'Abell 3128 is a cluster of galaxies about 800 million light-years away.'};
-window.updWhere = id => { const a=document.getElementById('where'); if(!a||!WHERE[id]) return; a.href='/scale#from='+id; document.getElementById('whereT').textContent=WHERE[id]; };
+window.updWhere = id => { const a=document.getElementById('scaleLink'); if(!a||!WHERE[id]) return; a.href='/scale#from='+id; document.getElementById('whereT').textContent=WHERE[id]; };
 document.getElementById('bdy').max = new Date().getFullYear();
 document.getElementById('bdf').addEventListener('submit', e=>{ e.preventDefault(); const y=parseInt(document.getElementById('bdy').value,10); if(y>=1900 && y<=new Date().getFullYear()) location.href='/scale#born='+y; });
 </script>
@@ -633,7 +642,7 @@ async function show(i, keepHash){
   if (i === cur) return;
   cur = i; stop = 0; const s = SC[i];
   document.querySelectorAll('.tab').forEach((t,k)=>t.setAttribute('aria-selected', k===i));
-  $('t-'+s.id).scrollIntoView({block:'nearest', inline:'nearest'});
+  if (!keepHash || location.hash) $('t-'+s.id).scrollIntoView({block:'nearest', inline:'nearest'});
   if (window.updWhere) updWhere(s.id);
   if (!keepHash && location.hash !== '#'+s.id) history.replaceState(null, '', '#'+s.id);
   $('load').style.opacity = 1; $('load').textContent = 'Loading ' + s.name + '…';
@@ -1068,5 +1077,5 @@ show(fromHash(), true);
 }
 </script>
 <script src="roman3d.js"></script>
-</body>
+<script src="intro.js"></script></body>
 </html>
