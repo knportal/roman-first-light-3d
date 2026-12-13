@@ -36,16 +36,11 @@
    }
  }
  requestAnimationFrame(dust);
- const stops=[
- ['carina','7,500','Look into Carina. Young stars flood the gas with light.','Along the edges, dark pillars of dust shelter places where new stars may be forming.'],
- ['orion','1,350','Now come closer to home, to the Orion Nebula.','Look for the open bowl of glowing gas. Hot young stars have carved a cavity in the cloud that gave them life.'],
- ['galactic-center','26,000','Turn toward the heart of the Milky Way. The light here comes from countless overlapping stars.','Trace the dark lanes across that glow. They are clouds of dust, hiding the stars behind them.'],
- ['lmc','160,000','We have left our galaxy. The Large Magellanic Cloud is a smaller neighbour of the Milky Way.','What looks like a soft wash of light breaks into individual stars. Each one belongs to a galaxy beyond our own, or the foreground sky.'],
- ['fornax-a','65 million','Look around the bright heart of Fornax A. Can you see the faint shells of light?','Those arcs are made of stars. Their orbits preserve a record of two galaxies coming together.'],
- ['abell3128','800 million','Our last stop is the galaxy cluster Abell thirty one twenty eight. Look closely at the soft smudges.','Each one can be an entire galaxy. Light from this cluster began its journey long before the first dinosaurs appeared.']
- ];
- const ride=el('ride'), synth=window.speechSynthesis;
- let voice=!!synth,music=true,ambient=false,running=false,pos=0,last=0,chapter=-1,line=-1,raf,spoken;
+ const stops=/*NARRATION*/[];
+ const ride=el('ride'), narration=new Audio();
+ narration.preload='none';
+ narration.src='journey.wav';
+ let voice=true,music=true,ambient=false,running=false,pos=0,last=0,chapter=-1,line=-1,raf;
  let ac,bus,timer,chord=0;
  function playChord(){
    const notes=[[38,45,54,64],[35,42,50,62],[31,43,54,59],[33,45,52,62],[31,43,50,59],[38,45,57,64]][chord++%6];
@@ -59,7 +54,7 @@
  function sound(){
    const on=!document.hidden&&!dialog.open&&(ride.open?music&&running:ambient);
    if(on&&!timer&&window.AudioContext){
-     ac??=new AudioContext();ac.resume();bus=ac.createGain();bus.connect(ac.destination);
+     ac??=new AudioContext();ac.resume();bus=ac.createGain();bus.gain.value=ride.open?.42:1;bus.connect(ac.destination);
      playChord();timer=setInterval(playChord,5000);
    }else if(!on&&timer){
      clearInterval(timer);timer=null;const old=bus;old.gain.setTargetAtTime(0,ac.currentTime,.06);setTimeout(()=>old.disconnect(),500);
@@ -71,16 +66,14 @@
  }
  el('ambience').onclick=()=>{ambient=!ambient;sound()};
  dialog.addEventListener('close',sound);el('watch').addEventListener('click',sound);
- function silence(){if(spoken){synth.cancel();spoken=null}}
- function narrate(){
-   silence();
-   if(!voice||!running)return;
-   const u=spoken=new SpeechSynthesisUtterance(el('transcript').textContent);
-   u.lang='en-US';u.rate=.97;
-   const fav=synth.getVoices().find(v=>/Samantha|Daniel|Serena|Ava|Google US English/.test(v.name)&&v.lang.startsWith('en'));
-   if(fav){u.voice=fav;u.lang=fav.lang}
-   u.onerror=e=>{if(spoken===u&&!['canceled','interrupted'].includes(e.error)){voice=false;sound();el('voiceRide').textContent='Retry voice'}};
-   synth.speak(u);
+ function syncVoice(){
+   narration.muted=!voice;
+   if(!running){narration.pause();return}
+   if(Math.abs(narration.currentTime-pos)>.12)narration.currentTime=pos;
+   narration.play().catch(e=>{
+     if(e.name==='AbortError'||!running)return;
+     voice=false;sound();el('voiceRide').textContent='Retry voice';
+   });
  }
  const images=[],steps=stops.map((s,i)=>{
    const img=new Image();img.alt='';images.push(img);el('panorama').append(img);
@@ -97,20 +90,20 @@
      el('backRide').disabled=i===0;el('nextRide').disabled=i===5;
    }
    const segment=i*2+(p>=.5?1:0);
-   if(line!==segment){line=segment;el('transcript').textContent=stops[i][2+line%2];narrate()}
+   if(line!==segment){line=segment;el('transcript').textContent=stops[i][2+line%2]}
    images[i].style.transform=reduced.matches?'none':'scale('+(1.04+.23*p)+') translateX('+((i%2?1:-1)*p*3)+'%)';
    steps.forEach((b,k)=>b.style.setProperty('--fill',(k<i?100:k===i?p*100:0)+'%'));
    el('clock').textContent=Math.floor(pos/60)+':'+String(Math.floor(pos%60)).padStart(2,'0');
  }
  function tick(t){
    if(!running)return;
-   pos=Math.min(120,pos+(t-last)/1000);last=t;draw();
+   pos=Math.min(120,voice&&!narration.paused?narration.currentTime:pos+(t-last)/1000);last=t;draw();
    if(pos>=120)play(false);else raf=requestAnimationFrame(tick);
  }
  function play(on){
    cancelAnimationFrame(raf);running=on;
    if(on){if(pos>=120)pos=0;line=-1;last=performance.now();draw();raf=requestAnimationFrame(tick)}
-   else silence();
+   syncVoice();
    el('runRide').textContent=on?'Pause':pos>=120?'Replay':'Resume';sound();
  }
  function jump(i){pos=i*20;play(true)}
@@ -120,8 +113,8 @@
  el('runRide').onclick=()=>play(!running);
  el('backRide').onclick=()=>jump(Math.max(0,chapter-1));
  el('nextRide').onclick=()=>jump(Math.min(5,chapter+1));
- el('voiceRide').disabled=!synth;
- el('voiceRide').onclick=()=>{voice=!voice;sound();narrate()};
+
+ el('voiceRide').onclick=()=>{voice=!voice;sound();syncVoice()};
  el('musicRide').onclick=()=>{music=!music;sound()};
  el('dive').onclick=()=>{ride.close();explore(chapter)};
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)play(false);sound()});
